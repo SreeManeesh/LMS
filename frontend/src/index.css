@@ -1,0 +1,369 @@
+@import 'frappe-ui/style.css';
+@import 'frappe-ui/list-style.css';
+@import './styles/blockEditor.css';
+
+/* This build makes --surface-sidebar transparent in dark mode; point it at
+   gray-1 so the sidebar keeps a visible surface. */
+[data-theme='dark'] {
+	--surface-sidebar: var(--surface-gray-1);
+}
+
+/* frappe-ui beta.7 FormLabel differs from InputLabel; match standalone labels
+   (and stray inline <label>s) to the field-label style. */
+label.block:not([data-slot='label']) {
+	@apply text-p-sm-medium text-ink-gray-7;
+}
+
+/* frappe-ui beta.7 Switch leaves a loose label/description gap; tighten it so
+   they read as one group (scoped to our lms-switch wrapper). */
+.lms-switch [data-slot='label'] {
+	@apply leading-tight;
+}
+.lms-switch > div:has(> [data-slot='description']) {
+	@apply mt-0.5;
+}
+
+/* Pin a Combobox/MultiSelect dropdown footer so its actions stay reachable while
+   options scroll. Unscoped since frappe-ui popovers portal to <body>. */
+[data-slot='content-body']
+	[data-slot='footer']:has(> [data-popover-footer-sticky]) {
+	position: sticky;
+	bottom: -0.25rem;
+	z-index: 1;
+}
+
+/* frappe-ui's --ink-gray-2 bullets are near-invisible; use --ink-gray-4 (as the
+   ordered-list counters do) so markers stay legible. */
+.prose {
+	--tw-prose-bullets: var(--ink-gray-4);
+}
+
+/* ==========================================================================
+   Enterprise design system
+   Deep emerald brand, light gray canvas, white cards, soft shadows, Inter.
+   ========================================================================== */
+
+:root {
+	/* --- Brand --- */
+	--brand-emerald: #0d3b22;
+	--brand-emerald-hover: #14532d;
+	--brand-accent: #16a34a;
+	--brand-accent-hover: #15803d;
+	--brand-success: #22c55e;
+
+	/* --- Surfaces --- */
+	--surface-base: #ffffff;
+	--surface-gray-1: #f8fafc;
+	--surface-gray-2: #eef2f6;
+	--surface-gray-3: #eef2f6;
+	--surface-gray-4: #e5e7eb;
+	--surface-gray-5: #d1d5db;
+	--surface-gray-6: #9ca3af;
+	--surface-gray-7: #6b7280;
+	--surface-gray-8: #4b5563;
+	--surface-gray-9: #374151;
+	--surface-gray-10: #111827;
+	/* frappe-ui rows hover to --surface-sidebar; it stays the stock light gray
+	   so list rows read as hovered, and the sidebar pins its own emerald. */
+	--surface-sidebar: #f8fafc;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+
+	/* --- Text --- */
+	--ink-gray-1: #f3f4f6;
+	--ink-gray-2: #e5e7eb;
+	--ink-gray-3: #d1d5db;
+	--ink-gray-4: #9ca3af;
+	--ink-gray-5: #6b7280;
+	--ink-gray-6: #6b7280;
+	--ink-gray-7: #4b5563;
+	--ink-gray-8: #111827;
+	--ink-gray-9: #111827;
+
+	/* --- Borders --- */
+	--outline-gray-1: #e5e7eb;
+	--outline-gray-2: #e5e7eb;
+	--outline-gray-3: #d1d5db;
+	--outline-gray-4: #9ca3af;
+
+	/* --- Shadows: very soft --- */
+	--elevation-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+	--elevation-base: 0 2px 10px rgba(0, 0, 0, 0.04);
+	--elevation-md: 0 2px 10px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
+	--elevation-lg: 0 8px 25px rgba(0, 0, 0, 0.08);
+	--elevation-xl: 0 12px 32px rgba(0, 0, 0, 0.1);
+	--elevation-2xl: 0 16px 40px rgba(0, 0, 0, 0.12);
+
+	/* --- Radius: buttons/inputs 10px, cards 14px --- */
+	--radius-1: 6px;
+	--radius-2: 8px;
+	--radius-3: 10px;
+	--radius-4: 10px;
+	--radius-5: 12px;
+	--radius-6: 14px;
+	--radius-7: 16px;
+	--radius-8: 20px;
+	--radius-sm: 8px;
+	--radius-md: 12px;
+	--radius-lg: 14px;
+	--radius-xl: 16px;
+	--radius-2xl: 20px;
+
+	/* --- Focus: green ring --- */
+	--focus-default: 0 0 0 2px rgba(22, 163, 74, 0.35);
+	--focus-outline-default: 2px solid rgba(22, 163, 74, 0.35);
+	--focus-outline-green: 2px solid rgba(22, 163, 74, 0.45);
+
+	/* --- Status: green --- */
+	--surface-green-1: #f0fdf4;
+	--surface-green-2: #dcfce7;
+	--surface-green-3: #bbf7d0;
+	--surface-green-4: #86efac;
+	--surface-green-5: #4ade80;
+	--surface-green-6: #22c55e;
+	--surface-green-7: #16a34a;
+	--surface-green-8: #15803d;
+	--surface-green-9: #166534;
+	--surface-green-10: #14532d;
+	--ink-green-1: #ffffff;
+	--ink-green-2: #dcfce7;
+	--ink-green-3: #bbf7d0;
+	--ink-green-4: #86efac;
+	--ink-green-5: #4ade80;
+	--ink-green-6: #22c55e;
+	--ink-green-7: #16a34a;
+	--ink-green-8: #15803d;
+	--ink-green-9: #166534;
+	--ink-green-10: #14532d;
+	--outline-green-1: #dcfce7;
+	--outline-green-2: #bbf7d0;
+	--outline-green-3: #86efac;
+	--outline-green-4: #4ade80;
+	--outline-green-5: #22c55e;
+	--outline-green-6: #16a34a;
+	--outline-green-7: #15803d;
+	--outline-green-8: #166534;
+	--outline-green-9: #14532d;
+	--outline-green-10: #052e16;
+
+	/* --- Status: red (high risk) --- */
+	--surface-red-1: #fef2f2;
+	--surface-red-2: #fee2e2;
+	--surface-red-3: #fecaca;
+	--surface-red-4: #fca5a5;
+	--surface-red-5: #f87171;
+	--surface-red-6: #ef4444;
+	--surface-red-7: #dc2626;
+	--surface-red-8: #b91c1c;
+	--surface-red-9: #991b1b;
+	--surface-red-10: #7f1d1d;
+	--ink-red-1: #ffffff;
+	--ink-red-2: #fee2e2;
+	--ink-red-3: #fecaca;
+	--ink-red-4: #fca5a5;
+	--ink-red-5: #f87171;
+	--ink-red-6: #ef4444;
+	--ink-red-7: #dc2626;
+	--ink-red-8: #b91c1c;
+	--ink-red-9: #991b1b;
+	--ink-red-10: #7f1d1d;
+	--outline-red-1: #fee2e2;
+	--outline-red-2: #fecaca;
+	--outline-red-3: #fca5a5;
+	--outline-red-4: #f87171;
+	--outline-red-5: #ef4444;
+	--outline-red-6: #dc2626;
+	--outline-red-7: #b91c1c;
+	--outline-red-8: #991b1b;
+	--outline-red-9: #7f1d1d;
+	--outline-red-10: #450a0a;
+
+	/* --- Status: amber (warning) --- */
+	--surface-amber-1: #fffbeb;
+	--surface-amber-2: #fef3c7;
+	--surface-amber-3: #fde68a;
+	--surface-amber-4: #fcd34d;
+	--surface-amber-5: #fbbf24;
+	--surface-amber-6: #f59e0b;
+	--surface-amber-7: #d97706;
+	--surface-amber-8: #b45309;
+	--surface-amber-9: #92400e;
+	--surface-amber-10: #78350f;
+	--ink-amber-6: #f59e0b;
+	--ink-amber-7: #d97706;
+	--ink-amber-8: #b45309;
+	--ink-amber-9: #92400e;
+	--ink-amber-10: #78350f;
+	--outline-amber-1: #fef3c7;
+	--outline-amber-2: #fde68a;
+	--outline-amber-3: #fcd34d;
+	--outline-amber-4: #fbbf24;
+	--outline-amber-5: #f59e0b;
+
+	/* --- Status: blue (information) --- */
+	--surface-blue-1: #eff6ff;
+	--surface-blue-2: #dbeafe;
+	--surface-blue-3: #bfdbfe;
+	--surface-blue-4: #93c5fd;
+	--surface-blue-5: #60a5fa;
+	--surface-blue-6: #3b82f6;
+	--surface-blue-7: #2563eb;
+	--surface-blue-8: #1d4ed8;
+	--surface-blue-9: #1e40af;
+	--surface-blue-10: #1e3a8a;
+	--ink-blue-5: #3b82f6;
+	--ink-blue-6: #3b82f6;
+	--ink-blue-7: #2563eb;
+	--ink-blue-8: #1d4ed8;
+	--ink-blue-9: #1e40af;
+	--ink-blue-10: #1e3a8a;
+	--ink-blue-link: #2563eb;
+	--outline-blue-1: #dbeafe;
+	--outline-blue-2: #bfdbfe;
+	--outline-blue-3: #93c5fd;
+	--outline-blue-4: #60a5fa;
+	--outline-blue-5: #3b82f6;
+	--outline-blue-6: #2563eb;
+
+	/* --- Status: teal (low risk) --- */
+	--surface-teal-1: #ecfdf5;
+	--surface-teal-2: #d1fae5;
+	--surface-teal-3: #a7f3d0;
+	--surface-teal-4: #6ee7b7;
+	--surface-teal-5: #34d399;
+	--surface-teal-6: #10b981;
+	--surface-teal-7: #059669;
+	--surface-teal-8: #047857;
+	--surface-teal-9: #065f46;
+	--surface-teal-10: #064e3b;
+	--ink-teal-6: #10b981;
+	--ink-teal-7: #059669;
+	--ink-teal-8: #047857;
+	--ink-teal-9: #065f46;
+	--ink-teal-10: #064e3b;
+	--outline-teal-1: #d1fae5;
+	--outline-teal-2: #a7f3d0;
+	--outline-teal-3: #6ee7b7;
+	--outline-teal-4: #34d399;
+	--outline-teal-5: #10b981;
+}
+
+/* --- Page canvas: light gray behind white cards/navbars --- */
+.app-main {
+	background-color: #f7f9fb;
+}
+
+/* --- Typography --- */
+body {
+	font-family: 'Inter', 'InterVar', -apple-system, BlinkMacSystemFont,
+		'Segoe UI', sans-serif;
+}
+
+/* --- Buttons: primary solid becomes brand green --- */
+button.bg-surface-gray-10,
+a.bg-surface-gray-10 {
+	background-color: var(--brand-accent);
+	color: #ffffff;
+	border-radius: var(--radius-4);
+	transition: background-color 200ms ease, box-shadow 200ms ease,
+		color 200ms ease;
+}
+button.bg-surface-gray-10:hover,
+a.bg-surface-gray-10:hover {
+	background-color: var(--brand-accent-hover);
+}
+button.bg-surface-gray-10:active,
+a.bg-surface-gray-10:active {
+	background-color: var(--brand-emerald-hover);
+}
+button.bg-surface-gray-10:disabled,
+a.bg-surface-gray-10:disabled {
+	background-color: #d1d5db;
+	color: #ffffff;
+}
+
+/* --- Secondary/outline buttons --- */
+button.bg-surface-base.border.border-outline-gray-2,
+a.bg-surface-base.border.border-outline-gray-2 {
+	border-radius: var(--radius-4);
+	transition: background-color 200ms ease, border-color 200ms ease;
+}
+button.bg-surface-base.border.border-outline-gray-2:hover,
+a.bg-surface-base.border.border-outline-gray-2:hover {
+	background-color: #f3f4f6;
+}
+
+/* --- Inputs: 46px, 10px radius, green focus --- */
+.form-input,
+.form-textarea,
+.form-select {
+	min-height: 46px;
+	border-radius: var(--radius-4);
+	border: 1px solid #d1d5db;
+	background-color: #ffffff;
+	color: #111827;
+	font-size: 15px;
+	padding-top: 0.625rem;
+	padding-bottom: 0.625rem;
+	padding-left: 0.875rem;
+	padding-right: 0.875rem;
+	box-shadow: none;
+	transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+.form-input:hover,
+.form-textarea:hover,
+.form-select:hover {
+	border-color: #9ca3af;
+}
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+	border-color: var(--brand-accent);
+	box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+	background-color: #ffffff;
+}
+.form-input::placeholder,
+.form-textarea::placeholder {
+	color: #9ca3af;
+}
+.form-select {
+	padding-right: 2.5rem;
+}
+
+/* --- Sidebar: dark emerald shell --- */
+.app-sidebar {
+	background-color: #072d18;
+}
+
+/* --- List rows: hover animation (frappe-ui ListRow) ---
+   frappe-ui rows are the only level-4 elements with `transition-all`; give
+   them a green tint and a sliding accent bar so a row reads as actionable.
+   Scoped under .lms-list so headers and banners are untouched. No transform:
+   the list container scrolls sideways, so shifting the row would open a
+   horizontal scrollbar. */
+.lms-list > div > [class~='transition-all'] {
+	position: relative;
+}
+.lms-list > div > [class~='transition-all']::before {
+	content: '';
+	position: absolute;
+	left: 0;
+	top: 50%;
+	translate: 0 -50%;
+	width: 0;
+	height: 60%;
+	border-radius: 0 6px 6px 0;
+	background-color: var(--brand-accent);
+	opacity: 0;
+	transition:
+		width 200ms ease,
+		opacity 150ms ease;
+}
+.lms-list > div > [class~='transition-all']:hover {
+	background-color: var(--surface-green-1);
+}
+.lms-list > div > [class~='transition-all']:hover::before {
+	width: 3px;
+	opacity: 1;
+}
