@@ -26,7 +26,11 @@
   "section_break_3",
   "lesson",
   "column_break_5",
-  "course"
+  "course",
+  "section_break_sched",
+  "scheduled_date",
+  "column_break_sched",
+  "scheduled_time"
  ],
  "fields": [
   {
@@ -148,6 +152,26 @@
    "fieldname": "marks_to_cut",
    "fieldtype": "Int",
    "label": "Marks To Cut"
+  },
+  {
+   "fieldname": "section_break_sched",
+   "fieldtype": "Section Break",
+   "label": "Schedule"
+  },
+  {
+   "fieldname": "scheduled_date",
+   "fieldtype": "Date",
+   "in_standard_filter": 1,
+   "label": "Scheduled Date"
+  },
+  {
+   "fieldname": "column_break_sched",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scheduled_time",
+   "fieldtype": "Time",
+   "label": "Scheduled Time"
   }
  ],
  "grid_page_length": 50,

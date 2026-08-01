@@ -22,12 +22,30 @@
 						:label="__('Submission Type')"
 						:required="true"
 					/>
-					<Link
-						v-model="assignment.course"
-						:label="__('Course')"
-						doctype="LMS Course"
-						placeholder=" "
-					/>
+				<Link
+					v-model="assignment.course"
+					:label="__('Course')"
+					doctype="LMS Course"
+					placeholder=" "
+				/>
+				<div class="pt-1">
+					<div class="text-p-sm-medium text-ink-gray-7 mb-2">
+						{{ __('Schedule') }}
+					</div>
+					<div class="grid grid-cols-2 gap-x-3">
+						<FormControl
+							v-model="assignment.scheduled_date"
+							type="date"
+							:label="__('Scheduled Date')"
+						/>
+						<FormControl
+							v-model="assignment.scheduled_time"
+							type="time"
+							:label="__('Scheduled Time')"
+							format="h:mm A"
+						/>
+					</div>
+				</div>
 					<div>
 						<div class="text-p-sm-medium text-ink-gray-7 mb-1.5">
 							{{ __('Question') }}
@@ -79,6 +97,8 @@ interface Assignment {
 	type: string
 	question: string
 	course?: string
+	scheduled_date?: string
+	scheduled_time?: string
 }
 
 interface Assignments {
@@ -94,6 +114,8 @@ const assignment = reactive({
 	type: '',
 	question: '',
 	course: '',
+	scheduled_date: '',
+	scheduled_time: '',
 })
 
 const props = defineProps({
@@ -113,6 +135,8 @@ watch(
 					assignment.type = row.type
 					assignment.question = row.question
 					assignment.course = row.course || ''
+					assignment.scheduled_date = row.scheduled_date || ''
+					assignment.scheduled_time = row.scheduled_time || ''
 				}
 			})
 		}
@@ -125,6 +149,9 @@ watch(show, (newVal) => {
 		assignment.title = ''
 		assignment.type = ''
 		assignment.question = ''
+		assignment.course = ''
+		assignment.scheduled_date = ''
+		assignment.scheduled_time = ''
 	}
 })
 

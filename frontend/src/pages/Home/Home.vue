@@ -128,6 +128,7 @@ import {
 	ArrowUpRight,
 	BookOpen,
 	BookOpenText,
+	CalendarDays,
 	ChevronRight,
 	CircleHelp,
 	GraduationCap,
@@ -207,6 +208,13 @@ const links = [
 		description: 'Create and review assignments',
 		route: 'Assignments',
 		icon: Pencil,
+		adminOnly: true,
+	},
+	{
+		label: 'Schedule',
+		description: 'Plan quizzes and assignments on a calendar',
+		route: 'Schedule',
+		icon: CalendarDays,
 		adminOnly: true,
 	},
 	{

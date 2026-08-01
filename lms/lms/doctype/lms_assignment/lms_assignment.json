@@ -8,17 +8,21 @@
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
- "field_order": [
-  "title",
-  "type",
-  "grade_assignment",
-  "course",
-  "column_break_hmwv",
-  "question",
-  "section_break_sjti",
-  "show_answer",
-  "answer"
- ],
+  "field_order": [
+   "title",
+   "type",
+   "grade_assignment",
+   "course",
+   "column_break_hmwv",
+   "question",
+   "section_break_sjti",
+   "show_answer",
+   "answer",
+   "section_break_sched",
+   "scheduled_date",
+   "column_break_sched",
+   "scheduled_time"
+  ],
  "fields": [
   {
    "fieldname": "question",
@@ -76,6 +80,26 @@
    "fieldtype": "Link",
    "label": "Course",
    "options": "LMS Course"
+  },
+  {
+   "fieldname": "section_break_sched",
+   "fieldtype": "Section Break",
+   "label": "Schedule"
+  },
+  {
+   "fieldname": "scheduled_date",
+   "fieldtype": "Date",
+   "in_standard_filter": 1,
+   "label": "Scheduled Date"
+  },
+  {
+   "fieldname": "column_break_sched",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "scheduled_time",
+   "fieldtype": "Time",
+   "label": "Scheduled Time"
   }
  ],
  "grid_page_length": 50,

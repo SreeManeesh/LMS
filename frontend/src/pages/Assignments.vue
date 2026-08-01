@@ -113,6 +113,12 @@ onMounted(() => {
 		assignmentID.value = 'new'
 		showAssignmentForm.value = true
 	}
+	if (route.query.assignmentID) {
+		assignmentID.value = route.query.assignmentID
+		assignments.reload().then(() => {
+			showAssignmentForm.value = true
+		})
+	}
 	titleFilter.value = router.currentRoute.value.query.title
 	typeFilter.value = router.currentRoute.value.query.type
 })
@@ -151,7 +157,7 @@ const assignmentFilter = computed(() => {
 
 const assignments = createListResource({
 	doctype: 'LMS Assignment',
-	fields: ['name', 'title', 'type', 'modified', 'question', 'course'],
+	fields: ['name', 'title', 'type', 'modified', 'question', 'course', 'scheduled_date', 'scheduled_time'],
 	orderBy: 'modified desc',
 	cache: ['assignments'],
 	pageLength: 24,

@@ -163,6 +163,8 @@ DEMO_QUIZZES = [
 	{
 		"title": "Website Compliance Essentials Quiz",
 		"passing_percentage": 60,
+		"scheduled_date": "2026-08-03",
+		"scheduled_time": "10:00:00",
 		"questions": [
 			{"question": "Which Indian law governs personal data protection?", "type": "Choices", "option_1": "DPDPA", "is_correct_1": 1, "option_2": "IT Act", "is_correct_2": 0, "option_3": "SEBI Act", "is_correct_3": 0, "marks": 5},
 			{"question": "A consent banner is required before setting tracking cookies.", "type": "Choices", "option_1": "True", "is_correct_1": 1, "option_2": "False", "is_correct_2": 0, "marks": 5},
@@ -174,6 +176,8 @@ DEMO_QUIZZES = [
 	{
 		"title": "Privacy Notice Essentials Quiz",
 		"passing_percentage": 60,
+		"scheduled_date": "2026-08-06",
+		"scheduled_time": "11:00:00",
 		"questions": [
 			{"question": "A privacy notice should be written in plain language.", "type": "Choices", "option_1": "True", "is_correct_1": 1, "option_2": "False", "is_correct_2": 0, "marks": 5},
 			{"question": "Which of these must a privacy notice disclose?", "type": "Choices", "option_1": "Purpose of data collection", "is_correct_1": 1, "option_2": "Employee salaries", "is_correct_2": 0, "option_3": "Server passwords", "is_correct_3": 0, "marks": 5},
@@ -184,6 +188,8 @@ DEMO_QUIZZES = [
 	{
 		"title": "DPO Readiness Quiz",
 		"passing_percentage": 70,
+		"scheduled_date": "2026-08-10",
+		"scheduled_time": "16:00:00",
 		"questions": [
 			{"question": "The DPO reports to which level?", "type": "Choices", "option_1": "Highest management level", "is_correct_1": 1, "option_2": "The marketing team", "is_correct_2": 0, "option_3": "The IT helpdesk", "is_correct_3": 0, "marks": 5},
 			{"question": "A DPO may also be the head of marketing if there is no conflict of interest.", "type": "Choices", "option_1": "True", "is_correct_1": 1, "option_2": "False", "is_correct_2": 0, "marks": 5},
@@ -199,6 +205,8 @@ DEMO_ASSIGNMENTS = [
 		"question": "Pick any public website and audit it for data protection compliance: list the data collected, cookie usage, consent mechanisms and three corrective actions. Format the report with a findings table.",
 		"type": "Text",
 		"course_title": "Proteccio Certified Website Compliance Specialist (PD-MC01)",
+		"scheduled_date": "2026-08-05",
+		"scheduled_time": "09:30:00",
 		"show_answer": 0,
 		"answer": "",
 	},
@@ -207,6 +215,8 @@ DEMO_ASSIGNMENTS = [
 		"question": "Draft a privacy notice for a small e-commerce store: what data is collected, why, how long it is kept and how users can exercise their rights. Submit a link to your hosted draft.",
 		"type": "URL",
 		"course_title": "Proteccio Certified Privacy Notice Specialist (PD-MC03)",
+		"scheduled_date": "2026-08-08",
+		"scheduled_time": "12:00:00",
 		"show_answer": 0,
 		"answer": "",
 	},
@@ -215,6 +225,8 @@ DEMO_ASSIGNMENTS = [
 		"question": "Outline a 90-day plan to set up a DPO function for a mid-sized company: staffing, training, policy rollout, first risk assessment and a board update. Paste your plan with milestone dates.",
 		"type": "Text",
 		"course_title": "Proteccio Certified Data Protection Officer (PD-AC01)",
+		"scheduled_date": "2026-08-12",
+		"scheduled_time": "17:30:00",
 		"show_answer": 0,
 		"answer": "",
 	},
@@ -691,6 +703,9 @@ def _create_quiz(spec):
 
 	quiz = frappe.new_doc("LMS Quiz")
 	quiz.update({"title": title, "passing_percentage": spec["passing_percentage"], "total_marks": 0})
+	for key in ("scheduled_date", "scheduled_time"):
+		if spec.get(key):
+			quiz.set(key, spec[key])
 	for question_spec in spec["questions"]:
 		question = _create_question(question_spec)
 		quiz.append("questions", {"question": question.name, "marks": question_spec.get("marks", 5)})
@@ -714,6 +729,9 @@ def _create_assignment(spec):
 			"grade_assignment": 1,
 		}
 	)
+	for key in ("scheduled_date", "scheduled_time"):
+		if spec.get(key):
+			doc.set(key, spec[key])
 	course = frappe.db.get_value("LMS Course", {"title": spec["course_title"]})
 	if course:
 		doc.course = course

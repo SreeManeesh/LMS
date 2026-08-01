@@ -1,5 +1,6 @@
 """API methods for the LMS."""
 
+import base64
 import json
 import os
 import re
@@ -27,6 +28,7 @@ from frappe.utils import (
 	get_time,
 	getdate,
 	now,
+	scrub,
 )
 from frappe.utils.response import Response
 from pypika import functions as fn
@@ -1124,6 +1126,212 @@ def save_certificate_details(
 		doc.update(details)
 		doc.insert()
 		return doc.name
+
+
+def _certificate_image_url(path):
+	"""Inline site-relative images as data URIs so wkhtmltopdf never needs
+	network access; absolute URLs pass through untouched."""
+	if not path:
+		return ""
+	if path.startswith(("data:", "http://", "https://")):
+		return path
+	clean = path.split("?", 1)[0].split("#", 1)[0]
+	abs_path = None
+	if clean.startswith("/files/"):
+		abs_path = os.path.join(frappe.local.site_path, "public", clean.lstrip("/"))
+	elif clean.startswith("/assets/"):
+		parts = clean.split("/")
+		if len(parts) >= 4:
+			abs_path = os.path.join(
+				frappe.get_app_path(parts[2]), "public", "/".join(parts[3:])
+			)
+	if abs_path and os.path.exists(abs_path):
+		import mimetypes
+
+		mime = mimetypes.guess_type(abs_path)[0] or "image/png"
+		with open(abs_path, "rb") as fp:
+			data = base64.b64encode(fp.read()).decode("utf-8")
+		return f"data:{mime};base64,{data}"
+	return frappe.utils.get_url(clean)
+
+
+@frappe.whitelist()
+def generate_certificate_pdf(
+	member_name: str,
+	course: str = None,
+	issue_date: str = None,
+	logo: str = None,
+	company_stamp: str = None,
+	company_stamp_name: str = "",
+	border_color: str = "#14532D",
+	accent_color: str = "#D4AF37",
+	text_color: str = "#111827",
+	signatory_name: str = "",
+	signatory_designation: str = "",
+):
+	"""
+	Render a customized certificate PDF (base64) for the certificate generator.
+	"""
+	if not (
+		has_moderator_role() or has_course_instructor_role() or has_evaluator_role()
+	):
+		frappe.throw(
+			_("You do not have permission to generate certificates."),
+			frappe.PermissionError,
+		)
+
+	member_name = (member_name or "").strip()
+	if not member_name:
+		frappe.throw(_("Recipient name is required."))
+
+	course_title = course or ""
+	if course:
+		course_title = frappe.db.get_value("LMS Course", course, "title") or course
+
+	member = _resolve_certificate_member(member_name)
+	certificate_name, certificate_action = _publish_certificate(
+		member, course, issue_date
+	)
+
+	website_settings = frappe.db.get_singles_dict("Website Settings")
+	logo = _certificate_image_url(logo or website_settings.get("banner_image") or "")
+	company_stamp = _certificate_image_url(company_stamp or "")
+
+	issue_date = issue_date or frappe.utils.today()
+	formatted_date = format_date(issue_date, "d MMMM, yyyy")
+
+	html = frappe.render_template(
+		"templates/certificate_generator.html",
+		{
+			"member_name": member_name,
+			"course_title": course_title,
+			"issue_date": formatted_date,
+			"logo": logo,
+			"company_stamp": company_stamp,
+			"company_stamp_name": company_stamp_name or "",
+			"border_color": border_color,
+			"accent_color": accent_color,
+			"text_color": text_color,
+			"signatory_name": signatory_name,
+			"signatory_designation": signatory_designation,
+		},
+		is_path=True,
+	)
+
+	pdf = frappe.utils.pdf.get_pdf(
+		html,
+		{
+			"orientation": "Landscape",
+			"page-size": "A4",
+			"margin-top": "0mm",
+			"margin-bottom": "0mm",
+			"margin-left": "0mm",
+			"margin-right": "0mm",
+			"encoding": "UTF-8",
+		},
+	)
+
+	return {
+		"html": html,
+		"pdf": base64.b64encode(pdf).decode("utf-8"),
+		"certificate": certificate_name,
+		"certificate_action": certificate_action,
+	}
+
+
+def _resolve_certificate_member(member_name: str) -> str:
+	"""Find an enabled user matching the recipient name, or create one so the
+	certificate can be published on the Certified Members page."""
+	member = frappe.db.get_value(
+		"User", {"full_name": member_name, "enabled": 1}, "name"
+	)
+	if not member and "@" in member_name:
+		member = frappe.db.get_value("User", {"email": member_name}, "name")
+	if member:
+		return member
+
+	domain = frappe.local.site or "lms.localhost"
+	slug = frappe.scrub(member_name) or "member"
+	email = f"{slug}@{domain}"
+	index = 2
+	while frappe.db.exists("User", email):
+		email = f"{slug}{index}@{domain}"
+		index += 1
+
+	parts = member_name.split(" ", 1)
+	user = frappe.get_doc(
+		{
+			"doctype": "User",
+			"email": email,
+			"first_name": parts[0],
+			"last_name": parts[1].strip() if len(parts) > 1 else "",
+			"enabled": 1,
+		}
+	)
+	user.insert(ignore_permissions=True)
+	user.add_roles("LMS Student")
+	return user.name
+
+
+def _publish_certificate(member: str, course: str, issue_date: str):
+	"""Create (or refresh) a published LMS Certificate for the member so the
+	generated certificate shows up under Certified Members."""
+	template = (
+		frappe.db.get_value(
+			"Property Setter",
+			{"doc_type": "LMS Certificate", "property": "default_print_format"},
+			"value",
+		)
+		or frappe.db.get_value("Print Format", {"doc_type": "LMS Certificate"})
+		or "Certificate"
+	)
+
+	cert_course = None
+	if course:
+		enrolled = frappe.db.exists(
+			"LMS Enrollment", {"course": course, "member": member}
+		)
+		if enrolled:
+			enable_certification = frappe.db.get_value(
+				"LMS Course", course, "enable_certification"
+			)
+			progress = frappe.db.get_value(
+				"LMS Enrollment", {"course": course, "member": member}, "progress"
+			)
+			if not enable_certification or (progress or 0) >= 100:
+				cert_course = course
+
+	issue_date = issue_date or frappe.utils.today()
+	if cert_course:
+		existing = frappe.db.get_value(
+			"LMS Certificate", {"member": member, "course": cert_course}, "name"
+		)
+	else:
+		existing = frappe.db.get_value(
+			"LMS Certificate",
+			{"member": member, "course": ["is", "not set"]},
+			"name",
+		)
+
+	if existing:
+		doc = frappe.get_doc("LMS Certificate", existing)
+		doc.issue_date = issue_date
+		doc.published = 1
+		doc.save(ignore_permissions=True)
+		return existing, "updated"
+
+	doc = frappe.get_doc(
+		{
+			"doctype": "LMS Certificate",
+			"member": member,
+			"course": cert_course,
+			"issue_date": issue_date,
+			"published": 1,
+			"template": template,
+		}
+	)
+	doc.save(ignore_permissions=True)
+	return doc.name, "created"
 
 
 @frappe.whitelist()

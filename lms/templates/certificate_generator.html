@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+	* {
+		margin: 0;
+		padding: 0;
+		box-sizing: border-box;
+	}
+	body {
+		font-family: Georgia, 'Times New Roman', serif;
+		color: {{ text_color }};
+	}
+	.certificate {
+		position: relative;
+		width: 297mm;
+		height: 210mm;
+		background: #ffffff;
+		border: 5mm solid {{ border_color }};
+	}
+	.inner {
+		position: absolute;
+		top: 4mm;
+		left: 4mm;
+		right: 4mm;
+		bottom: 4mm;
+		border: 0.8mm solid {{ accent_color }};
+	}
+	.content {
+		position: relative;
+		height: 100%;
+		padding: 14mm 18mm 0;
+		text-align: center;
+	}
+	.logo {
+		text-align: center;
+		margin-bottom: 6mm;
+	}
+	.logo img {
+		max-height: 26mm;
+		max-width: 110mm;
+	}
+	.head {
+		font-size: 26pt;
+		font-weight: bold;
+		letter-spacing: 4mm;
+		color: {{ accent_color }};
+	}
+	.subhead {
+		margin-top: 3mm;
+		font-size: 17pt;
+		text-transform: uppercase;
+		letter-spacing: 2.5mm;
+	}
+	.pre {
+		margin-top: 13mm;
+		font-size: 13pt;
+		font-style: italic;
+	}
+	.name {
+		margin-top: 5mm;
+		font-size: 36pt;
+		font-weight: bold;
+		color: {{ accent_color }};
+	}
+	.post {
+		margin-top: 5mm;
+		font-size: 13pt;
+		font-style: italic;
+	}
+	.course {
+		margin-top: 4mm;
+		font-size: 20pt;
+		font-weight: bold;
+	}
+	.date {
+		margin-top: 4mm;
+		font-size: 12pt;
+	}
+	.footer {
+		position: absolute;
+		bottom: 12mm;
+		left: 18mm;
+		right: 18mm;
+		width: 100%;
+	}
+	.org {
+		text-align: left;
+		font-size: 11pt;
+		vertical-align: bottom;
+	}
+	.org img {
+		max-height: 16mm;
+		max-width: 70mm;
+		object-fit: contain;
+	}
+	.stamp-name {
+		margin-top: 1.5mm;
+		font-size: 9.5pt;
+		letter-spacing: 0.3mm;
+	}
+	.sign {
+		text-align: center;
+		vertical-align: bottom;
+	}
+	.sign-line {
+		border-top: 0.4mm solid {{ border_color }};
+		width: 55mm;
+		margin: 0 auto;
+	}
+	.sign-name {
+		margin-top: 2.5mm;
+		font-size: 14pt;
+		font-weight: bold;
+		color: {{ border_color }};
+	}
+	.sign-designation {
+		font-size: 11pt;
+	}
+</style>
+</head>
+<body>
+	<div class="certificate">
+		<div class="inner">
+			<div class="content">
+				{% if logo %}
+				<div class="logo">
+					<img src="{{ logo }}" alt="Logo" />
+				</div>
+				{% endif %}
+				<div class="head">CERTIFICATE</div>
+				<div class="subhead">of Completion</div>
+				<div class="pre">This is to certify that</div>
+				<div class="name">{{ member_name }}</div>
+				<div class="post">has successfully completed the course</div>
+				<div class="course">{{ course_title }}</div>
+				<div class="date">on {{ issue_date }}</div>
+			</div>
+			<table class="footer">
+				<tr>
+					<td class="org">
+						{% if company_stamp %}
+						<img src="{{ company_stamp }}" alt="Company Stamp" />
+						{% endif %}
+						{% if company_stamp_name %}
+						<div class="stamp-name">{{ company_stamp_name }}</div>
+						{% endif %}
+					</td>
+					{% if signatory_name %}
+					<td class="sign">
+						<div class="sign-line"></div>
+						<div class="sign-name">{{ signatory_name }}</div>
+						{% if signatory_designation %}
+						<div class="sign-designation">{{ signatory_designation }}</div>
+						{% endif %}
+					</td>
+					{% endif %}
+				</tr>
+			</table>
+		</div>
+	</div>
+</body>
+</html>

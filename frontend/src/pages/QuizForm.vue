@@ -263,6 +263,22 @@
 					variant="outline"
 				/>
 			</div>
+			<div class="space-y-5">
+				<h2 class="text-ink-gray-9 font-semibold">{{ __('Schedule') }}</h2>
+				<FormControl
+					v-model="quizDetails.doc.scheduled_date"
+					type="date"
+					:label="__('Scheduled Date')"
+					variant="outline"
+				/>
+				<FormControl
+					v-model="quizDetails.doc.scheduled_time"
+					type="time"
+					:label="__('Scheduled Time')"
+					variant="outline"
+					format="h:mm A"
+				/>
+			</div>
 		</div>
 	</div>
 

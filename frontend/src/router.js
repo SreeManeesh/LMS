@@ -198,6 +198,11 @@ const routes = [
 		component: () => import('@/pages/Assignments.vue'),
 	},
 	{
+		path: '/schedule',
+		name: 'Schedule',
+		component: () => import('@/pages/Schedule.vue'),
+	},
+	{
 		path: '/user-guide',
 		name: 'UserGuide',
 		component: () => import('@/pages/UserGuide.vue'),
