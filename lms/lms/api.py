@@ -698,6 +698,12 @@ def get_certified_participant_details(member: str):
 		as_dict=1,
 	)
 	details["certificate_count"] = count
+	details["certifications"] = frappe.db.get_all(
+		"LMS Certificate",
+		filters={"member": member, "published": 1},
+		fields=["name", "course", "course_title", "batch_title", "issue_date"],
+		order_by="issue_date desc",
+	)
 	return details
 
 
@@ -1286,20 +1292,7 @@ def _publish_certificate(member: str, course: str, issue_date: str):
 		or "Certificate"
 	)
 
-	cert_course = None
-	if course:
-		enrolled = frappe.db.exists(
-			"LMS Enrollment", {"course": course, "member": member}
-		)
-		if enrolled:
-			enable_certification = frappe.db.get_value(
-				"LMS Course", course, "enable_certification"
-			)
-			progress = frappe.db.get_value(
-				"LMS Enrollment", {"course": course, "member": member}, "progress"
-			)
-			if not enable_certification or (progress or 0) >= 100:
-				cert_course = course
+	cert_course = course or None
 
 	issue_date = issue_date or frappe.utils.today()
 	if cert_course:
@@ -1315,6 +1308,7 @@ def _publish_certificate(member: str, course: str, issue_date: str):
 
 	if existing:
 		doc = frappe.get_doc("LMS Certificate", existing)
+		doc.flags.skip_certification_criteria = True
 		doc.issue_date = issue_date
 		doc.published = 1
 		doc.save(ignore_permissions=True)
@@ -1324,12 +1318,15 @@ def _publish_certificate(member: str, course: str, issue_date: str):
 		{
 			"doctype": "LMS Certificate",
 			"member": member,
+			"member_name": frappe.db.get_value("User", member, "full_name"),
 			"course": cert_course,
+			"course_title": frappe.db.get_value("LMS Course", cert_course, "title"),
 			"issue_date": issue_date,
 			"published": 1,
 			"template": template,
 		}
 	)
+	doc.flags.skip_certification_criteria = True
 	doc.save(ignore_permissions=True)
 	return doc.name, "created"
 

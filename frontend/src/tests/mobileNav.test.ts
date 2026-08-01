@@ -11,12 +11,11 @@ import {
 
 const link = (label: string, icon = 'Circle'): NavLink => ({ label, icon })
 
-// Mirrors what MobileLayout assembles at runtime: getSidebarLinks() output with
-// Programs spliced in, plus the moderator extras and session actions that
-// addOtherLinks()/addQuizzes() append to the separate `otherLinks` array.
+// Mirrors what MobileLayout assembles at runtime: getSidebarLinks() output,
+// plus the moderator extras and session actions that addOtherLinks()/
+// addQuizzes() append to the separate `otherLinks` array.
 const sidebarLinks = [
 	link('LMS'),
-	link('Programs'),
 	link('Courses'),
 	link('Batches'),
 	link('Statistics'),
@@ -194,7 +193,6 @@ describe('buildMenuSections', () => {
 		// to ACCOUNT, so Quizzes/Assignments/Programming Exercises showed up
 		// under the account heading in the More sheet.
 		expect(labelsIn(build(), 'LEARN')).toEqual([
-			'Programs',
 			'Batches',
 			'Quizzes',
 			'Assignments',
@@ -210,17 +208,17 @@ describe('buildMenuSections', () => {
 	})
 
 	it('shows a destination once when it appears in both link lists', () => {
-		// Regression: a re-entrant sidebar reload left Programs in both arrays
+		// Regression: a re-entrant sidebar reload left Batches in both arrays
 		// and the sheet rendered it twice.
 		const duplicated = buildMenuSections(
-			[...sidebarLinks, link('Programs')],
-			[link('Programs'), ...otherLinks],
+			[...sidebarLinks, link('Batches')],
+			[link('Batches'), ...otherLinks],
 			primaryLabels,
 			''
 		)
 		expect(
-			labelsIn(duplicated, 'LEARN').filter((l) => l === 'Programs')
-		).toEqual(['Programs'])
+			labelsIn(duplicated, 'LEARN').filter((l) => l === 'Batches')
+		).toEqual(['Batches'])
 	})
 
 	it('leaves out anything already on the bottom bar', () => {

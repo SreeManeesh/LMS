@@ -65,7 +65,6 @@ const MAX_PRIMARY_TABS = 4
 
 const SECTION_MAP: Record<string, readonly string[]> = {
 	LEARN: [
-		'Programs',
 		'Batches',
 		'Quizzes',
 		'Assignments',
@@ -85,7 +84,6 @@ const ACCOUNT_LABELS: readonly string[] = [
 ]
 
 const SUBTITLES: Record<string, string> = {
-	Programs: 'Multi-course learning tracks',
 	Batches: 'Cohort-based sessions',
 	Quizzes: 'Across all your courses',
 	Assignments: 'Due, in review, submitted',

@@ -14,17 +14,6 @@
 		empty-icon="lucide-badge-check"
 		@load-more="participants.next()"
 	>
-		<template #actions>
-			<router-link :to="{ name: 'Courses', query: { certification: true } }">
-				<Button>
-					<template #prefix>
-						<span class="lucide-graduation-cap size-4" />
-					</template>
-					{{ __('Get Certified') }}
-				</Button>
-			</router-link>
-		</template>
-
 		<template #title>
 			{{ memberCount }} {{ __('Certified Members') }}
 		</template>
@@ -68,52 +57,83 @@
 		</template>
 
 		<template #card="{ row }">
-			<component
-				:is="row.username ? 'router-link' : 'div'"
-				:to="profileRoute(row.username, 'ProfileAbout')"
-				class="flex flex-col rounded-lg border p-3 text-ink-gray-9"
-				:class="
-					row.username ? 'cursor-pointer hover:border-outline-gray-3' : ''
-				"
-			>
+			<div class="flex flex-col rounded-lg border p-3 text-ink-gray-9">
 				<div class="flex items-center gap-x-4">
 					<UserAvatar :user="row" size="2xl" />
-					<div class="flex flex-col">
-						<div class="line-clamp-1 font-semibold">
+					<div class="flex min-w-0 flex-col">
+						<router-link
+							v-if="row.username"
+							:to="profileRoute(row.username, 'ProfileAbout')"
+							class="line-clamp-1 font-semibold hover:text-ink-gray-7"
+						>
+							{{ row.full_name }}
+						</router-link>
+						<div v-else class="line-clamp-1 font-semibold">
 							{{ row.full_name }}
 						</div>
-						<div class="mb-4 line-clamp-1 text-sm leading-5">
-							{{ row.headline || 'Joined ' + dayjs(row.creation).fromNow() }}
+						<div class="line-clamp-1 text-sm leading-5 text-ink-gray-5">
+							{{
+								row.headline ||
+								'Joined ' + dayjs(row.creation).fromNow()
+							}}
 						</div>
 					</div>
 				</div>
-				<div class="mt-auto space-y-2 text-ink-gray-7">
-					<div>
-						<Badge size="lg">
-							<template #prefix>
-								<span class="lucide-graduation-cap size-3" />
-							</template>
-							{{ row.certificate_count }}
-							{{
-								row.certificate_count > 1
-									? __('certificates')
-									: __('certificate')
-							}}
-						</Badge>
+				<div v-if="row.certifications?.length" class="mt-3 border-t pt-3">
+					<div
+						class="mb-2 text-xs font-medium uppercase tracking-wide text-ink-gray-5"
+					>
+						{{ __('Certified Courses') }}
 					</div>
-					<div class="flex items-center gap-x-1">
-						<span class="lucide-calendar me-1 h-4 w-4" />
-						<span>{{ dayjs(row.issue_date).format('DD MMM YYYY') }}</span>
-					</div>
+					<ul class="space-y-1.5">
+						<li
+							v-for="certification in row.certifications"
+							:key="certification.name"
+							class="flex items-center justify-between gap-x-2"
+						>
+							<router-link
+								v-if="certification.course"
+								:to="{
+									name: 'CourseDetail',
+									params: { courseName: certification.course },
+								}"
+								class="flex min-w-0 items-center gap-x-2 text-sm font-medium text-ink-gray-8 hover:text-ink-gray-6"
+							>
+								<span
+									class="lucide-graduation-cap size-3.5 shrink-0 text-ink-gray-5"
+								/>
+								<span class="line-clamp-1">
+									{{
+										certification.course_title ||
+										certification.batch_title ||
+										certification.course
+									}}
+								</span>
+							</router-link>
+							<span v-else class="flex min-w-0 items-center gap-x-2 text-sm font-medium text-ink-gray-8">
+								<span
+									class="lucide-graduation-cap size-3.5 shrink-0 text-ink-gray-5"
+								/>
+								<span class="line-clamp-1">
+									{{
+										certification.course_title ||
+										certification.batch_title ||
+										__('Certificate')
+									}}
+								</span>
+							</span>
+							<span class="shrink-0 text-xs text-ink-gray-5">
+								{{ dayjs(certification.issue_date).format('DD MMM YYYY') }}
+							</span>
+						</li>
+					</ul>
 				</div>
-			</component>
+			</div>
 		</template>
 	</ListPage>
 </template>
 <script setup>
 import {
-	Badge,
-	Button,
 	call,
 	createListResource,
 	FormControl,

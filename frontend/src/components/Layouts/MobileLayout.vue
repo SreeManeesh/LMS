@@ -141,7 +141,6 @@
 import { skipToContent } from '@/utils/a11y'
 import { getSidebarLinks } from '@/utils'
 import { useRouter } from 'vue-router'
-import { call } from 'frappe-ui'
 import { ref, computed, watch } from 'vue'
 import { sessionStore } from '@/stores/session'
 import { useSettings } from '@/stores/settings'
@@ -235,7 +234,6 @@ const updateSidebarLinks = () => {
 		const data = sidebarSettings.data
 		if (!data) return
 		filterLinksToShow(data)
-		await addPrograms()
 		if (isModerator.value || isInstructor.value) {
 			addQuizzes()
 			addAssignments()
@@ -252,21 +250,6 @@ const addAssignments = () => {
 	addLink('Assignments', 'Pencil', 'Assignments')
 }
 
-const addPrograms = async () => {
-	if (sidebarLinks.value.some((link) => link.label === 'Programs')) return
-	let canAddProgram = await checkIfCanAddProgram()
-	if (!canAddProgram) return
-	let activeFor = ['Programs', 'ProgramDetail']
-	let index = 1
-
-	sidebarLinks.value.splice(index, 0, {
-		label: 'Programs',
-		icon: 'Route',
-		to: 'Programs',
-		activeFor: activeFor,
-	})
-}
-
 watch(
 	userResource,
 	async () => {
@@ -281,15 +264,6 @@ watch(
 )
 
 watch(() => sidebarSettings.data, updateSidebarLinks, { deep: true })
-
-const checkIfCanAddProgram = async () => {
-	if (!userResource.data) return false
-	if (isModerator.value || isInstructor.value) {
-		return true
-	}
-	const programs = await call('lms.lms.utils.get_programs')
-	return programs.enrolled.length > 0 || programs.published.length > 0
-}
 
 let isActive = (tab) => {
 	return tab.activeFor?.includes(router.currentRoute.value.name)

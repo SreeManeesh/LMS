@@ -79,6 +79,7 @@
 					pageLengthOptions,
 				}"
 			>
+				<template v-if="!pageLengthSelector" #left />
 				<template #right>
 					<div class="flex items-center">
 						<Button
@@ -136,6 +137,8 @@ const props = withDefaults(
 		loading?: boolean
 		hasNextPage?: boolean
 		pageLengthOptions?: number[]
+		/** Hide the bottom-left page-size numbers toggle (it changes paging). */
+		pageLengthSelector?: boolean
 		/** What the empty state calls these rows, e.g. "Courses". */
 		emptyName?: string
 		emptyIcon?: string
@@ -152,6 +155,7 @@ const props = withDefaults(
 		// 24 divides evenly by the 1-, 2-, 3- and 4-column grid, so the last row
 		// of cards is never a stub. 60 and 120 keep that property.
 		pageLengthOptions: () => [24, 60, 120],
+		pageLengthSelector: true,
 		emptyName: '',
 		emptyIcon: 'lucide-graduation-cap',
 	}

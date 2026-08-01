@@ -13,6 +13,7 @@
 		:loading="assignments.list.loading"
 		:has-next-page="assignments.hasNextPage"
 		v-model:page-length="pageLength"
+		:page-length-selector="false"
 		empty-name="Assignments"
 		empty-icon="lucide-clipboard-list"
 		@load-more="assignments.next()"

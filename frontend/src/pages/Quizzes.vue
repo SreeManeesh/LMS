@@ -13,6 +13,7 @@
 		:loading="quizzes.list.loading"
 		:has-next-page="quizzes.hasNextPage"
 		v-model:page-length="pageLength"
+		:page-length-selector="false"
 		empty-name="Quizzes"
 		empty-icon="lucide-circle-help"
 		@load-more="quizzes.next()"

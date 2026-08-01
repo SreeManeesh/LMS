@@ -133,19 +133,16 @@ import {
 	CircleHelp,
 	GraduationCap,
 	Pencil,
-	Route,
 	TrendingUp,
 	Users,
 } from 'lucide-vue-next'
 import { createResource, LoadingIndicator, usePageMeta } from 'frappe-ui'
 import { sessionStore } from '@/stores/session'
-import { useSettings } from '@/stores/settings'
 import Streak from '@/pages/Home/Streak.vue'
 
 const user = inject<any>('$user')
 const dayjs = inject('$dayjs')
 const { brand } = sessionStore()
-const { programs } = useSettings()
 const showStreakModal = ref(false)
 
 const isAdmin = computed(() => {
@@ -156,27 +153,12 @@ const isAdmin = computed(() => {
 	)
 })
 
-const canViewPrograms = computed(() => {
-	if (!user.data) return false
-	if (user.data.is_moderator || user.data.is_instructor) return true
-	return (
-		programs.data?.enrolled?.length > 0 ||
-		programs.data?.published?.length > 0
-	)
-})
-
 const links = [
 	{
 		label: 'Courses',
 		description: 'Browse, enroll, and continue learning',
 		route: 'Courses',
 		icon: BookOpen,
-	},
-	{
-		label: 'Programs',
-		description: 'Explore programs and learning paths',
-		route: 'Programs',
-		icon: Route,
 	},
 	{
 		label: 'Batches',
@@ -228,7 +210,6 @@ const links = [
 const visibleLinks = computed(() => {
 	return links.filter((link) => {
 		if (link.adminOnly && !isAdmin.value) return false
-		if (link.label === 'Programs' && !canViewPrograms.value) return false
 		return true
 	})
 })

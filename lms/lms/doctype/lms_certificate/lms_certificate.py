@@ -56,6 +56,8 @@ class LMSCertificate(Document):
 		)
 
 	def validate_criteria(self):
+		if self.flags.get("skip_certification_criteria"):
+			return
 		self.validate_role_of_owner()
 		if self.batch_name:
 			self.validate_batch_enrollment()

@@ -56,15 +56,6 @@
 			</Dropdown>
 		</template>
 
-		<template #tabs>
-			<TabButtons
-				v-if="user.data"
-				:options="batchTabs"
-				v-model="currentTab"
-				class="w-fit"
-			/>
-		</template>
-
 		<template #filters>
 			<FormControl
 				v-model="title"
@@ -85,16 +76,6 @@
 				:placeholder="__('Category')"
 				class="w-full sm:w-auto"
 				@update:modelValue="updateBatches()"
-			/>
-		</template>
-
-		<template #toggles>
-			<ToggleFilter
-				:modelValue="certification"
-				:label="__('Certification')"
-				:mobileLabel="__('Certification available')"
-				:tooltip="__('Only show batches that offer a certificate')"
-				@update:modelValue="setCertification"
 			/>
 		</template>
 
@@ -120,12 +101,10 @@ import {
 	createResource,
 	Dropdown,
 	FormControl,
-	TabButtons,
 	usePageMeta,
 } from 'frappe-ui'
 import ClearableCombobox from '@/components/Controls/ClearableCombobox.vue'
-import ToggleFilter from '@/components/Controls/ToggleFilter.vue'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { sessionStore } from '@/stores/session'
 import BatchCard from '@/pages/Batches/components/BatchCard.vue'
@@ -140,10 +119,8 @@ const start = ref(0)
 const categories = ref([])
 const currentCategory = ref(null)
 const title = ref('')
-const certification = ref(false)
 const filters = ref({})
 const is_student = computed(() => user.data?.is_student)
-const currentTab = ref(is_student.value ? 'all' : 'upcoming')
 const orderBy = ref('start_date')
 const readOnlyMode = window.read_only_mode
 const router = useRouter()
@@ -164,8 +141,6 @@ const setFiltersFromQuery = () => {
 	let queries = new URLSearchParams(location.search)
 	title.value = queries.get('title') || ''
 	currentCategory.value = queries.get('category') || null
-	// `|| false` would keep the raw string, so ?certification=false read as on.
-	certification.value = queries.get('certification') === 'true'
 }
 
 const batches = createListResource({
@@ -186,11 +161,6 @@ const pageLength = computed({
 	},
 })
 
-const setCertification = (value) => {
-	certification.value = value
-	updateBatches()
-}
-
 const setCategories = (data) => {
 	let allCategories = data.map((batch) => batch.category)
 	allCategories = allCategories.filter(
@@ -201,9 +171,9 @@ const setCategories = (data) => {
 	}
 }
 
-// Upcoming and Archived are settled against the current time in Python rather
-// than in the query, and `enrolled` is not a field, so only the endpoint that
-// resolves both can say how many batches a tab really holds.
+// Upcoming/archived (start date vs now) and student visibility are settled in
+// Python rather than in the query, so only the endpoint that resolves them can
+// say how many batches the filters really hold.
 const batchCountResource = createResource({
 	url: 'lms.lms.utils.get_batch_count',
 	makeParams: () => ({ filters: filters.value }),
@@ -232,9 +202,7 @@ const updateBatches = () => {
 const updateFilters = () => {
 	updateCategoryFilter()
 	updateTitleFilter()
-	updateCertificationFilter()
-	updateTabFilter()
-	updateStudentFilter()
+	updatePublishFilter()
 	setQueryParams()
 }
 
@@ -254,47 +222,13 @@ const updateTitleFilter = () => {
 	}
 }
 
-const updateCertificationFilter = () => {
-	if (certification.value) {
-		filters.value['certification'] = 1
-	} else {
-		delete filters.value['certification']
-	}
-}
-
-const updateTabFilter = () => {
-	orderBy.value = 'start_date'
-	if (!user.data) {
-		return
-	}
-	if (currentTab.value == 'enrolled' && is_student.value) {
-		filters.value['enrolled'] = 1
-		delete filters.value['start_date']
-		delete filters.value['published']
-		orderBy.value = 'start_date desc'
-	} else if (is_student.value) {
-		delete filters.value['enrolled']
-	} else {
-		delete filters.value['start_date']
-		delete filters.value['published']
-		orderBy.value = 'start_date desc'
-		if (currentTab.value == 'upcoming') {
-			filters.value['start_date'] = ['>=', dayjs().format('YYYY-MM-DD')]
-			filters.value['published'] = 1
-			orderBy.value = 'start_date'
-		} else if (currentTab.value == 'archived') {
-			filters.value['start_date'] = ['<=', dayjs().format('YYYY-MM-DD')]
-		} else if (currentTab.value == 'unpublished') {
-			filters.value['published'] = 0
-		}
-	}
-}
-
-const updateStudentFilter = () => {
-	if (!user.data || (is_student.value && currentTab.value != 'enrolled')) {
+const updatePublishFilter = () => {
+	// Students see what is ahead of them; everyone else sees every published
+	// batch, archived ones included.
+	if (!user.data || is_student.value) {
 		filters.value['start_date'] = ['>=', dayjs().format('YYYY-MM-DD')]
-		filters.value['published'] = 1
 	}
+	filters.value['published'] = 1
 }
 
 const setQueryParams = () => {
@@ -302,7 +236,6 @@ const setQueryParams = () => {
 	let filterKeys = {
 		title: title.value,
 		category: currentCategory.value,
-		certification: certification.value,
 	}
 
 	Object.keys(filterKeys).forEach((key) => {
@@ -332,32 +265,6 @@ const updateCategories = (data) => {
 			})
 	})
 }
-
-watch(currentTab, () => {
-	updateBatches()
-})
-
-const batchTabs = computed(() => {
-	let tabs = [
-		{
-			label: __('All'),
-			value: 'all',
-		},
-	]
-
-	if (
-		user.data?.is_moderator ||
-		user.data?.is_instructor ||
-		user.data?.is_evaluator
-	) {
-		tabs.push({ label: __('Upcoming'), value: 'upcoming' })
-		tabs.push({ label: __('Archived'), value: 'archived' })
-		tabs.push({ label: __('Unpublished'), value: 'unpublished' })
-	} else if (user.data) {
-		tabs.push({ label: __('Enrolled'), value: 'enrolled' })
-	}
-	return tabs
-})
 
 const canCreateBatch = () => {
 	if (readOnlyMode) return false

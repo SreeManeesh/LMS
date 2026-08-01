@@ -42,10 +42,6 @@
 			</Button>
 		</template>
 
-		<template #tabs>
-			<TabButtons :options="programTabs" v-model="currentTab" class="w-fit" />
-		</template>
-
 		<template #filters>
 			<FormControl
 				v-model="title"
@@ -101,11 +97,10 @@ import {
 	Button,
 	createResource,
 	FormControl,
-	TabButtons,
 	usePageMeta,
 	createListResource,
 } from 'frappe-ui'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { useDebounceFn } from '@vueuse/core'
 
 import { sessionStore } from '@/stores/session'
@@ -121,7 +116,6 @@ const showForm = ref(false)
 const currentProgram = ref(null)
 const readOnlyMode = window.read_only_mode
 const title = ref('')
-const currentTab = ref('published')
 const filters = ref({})
 
 onMounted(() => {
@@ -223,7 +217,7 @@ const getProgramCount = () => {
 
 const updateFilters = () => {
 	updateTitleFilter()
-	updateTabFilter()
+	filters.value['published'] = 1
 	setQueryParams()
 }
 
@@ -232,14 +226,6 @@ const updateTitleFilter = () => {
 		filters.value['title'] = ['like', `%${title.value}%`]
 	} else {
 		delete filters.value['title']
-	}
-}
-
-const updateTabFilter = () => {
-	if (currentTab.value == 'unpublished') {
-		filters.value['published'] = 0
-	} else {
-		filters.value['published'] = 1
 	}
 }
 
@@ -257,21 +243,6 @@ const setQueryParams = () => {
 	}
 	history.replaceState({}, '', `${location.pathname}${queryString}`)
 }
-
-const programTabs = computed(() => [
-	{
-		label: __('Published'),
-		value: 'published',
-	},
-	{
-		label: __('Unpublished'),
-		value: 'unpublished',
-	},
-])
-
-watch(currentTab, () => {
-	updatePrograms()
-})
 
 const canCreateProgram = () => {
 	if (readOnlyMode) return false

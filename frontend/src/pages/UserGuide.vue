@@ -79,7 +79,6 @@ import {
 	FolderOpen,
 	Lightbulb,
 	Pencil,
-	Route,
 	Sparkles,
 	Users,
 } from 'lucide-vue-next'
@@ -101,7 +100,7 @@ const sections: GuideSection[] = [
 		icon: Sparkles,
 		steps: [
 			'Log in with an Administrator or Moderator account to create and manage content.',
-			'Moderators can manage everything: courses, batches, programs, quizzes, assignments and settings.',
+			'Moderators can manage everything: courses, batches, quizzes, assignments and settings.',
 			'Course Creators can build and publish courses, lessons, quizzes and assignments.',
 			'Batch Evaluators can run batches and grade assignment submissions.',
 			'LMS Student is the default learner role; every user gets it automatically.',
@@ -134,19 +133,6 @@ const sections: GuideSection[] = [
 			'Save the lesson — students see per-lesson progress in their course view.',
 		],
 		tip: 'Chapters keep lessons organised; reorder them by dragging after you have a few.',
-	},
-	{
-		title: 'Create a Program',
-		subtitle: 'Group courses into a learning path',
-		icon: Route,
-		steps: [
-			'Go to Programs from the Book page and click "New Program".',
-			'Give the program a title and turn on "Published".',
-			'Add courses in the order learners should take them under the Courses table.',
-			'Optionally enable "Enforce Course Order" so students must finish one course before the next.',
-			'Save — members of the program see the full path with per-course progress.',
-		],
-		tip: 'Programs are a great way to bundle certifications and core courses into a single journey.',
 	},
 	{
 		title: 'Create a Batch',

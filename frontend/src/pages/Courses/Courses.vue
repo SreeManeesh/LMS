@@ -40,10 +40,6 @@
 			</Dropdown>
 		</template>
 
-		<template #tabs>
-			<TabButtons :options="courseTabs" v-model="currentTab" class="w-fit" />
-		</template>
-
 		<template #filters>
 			<FormControl
 				v-model="title"
@@ -64,16 +60,6 @@
 				:placeholder="__('Category')"
 				@update:modelValue="updateCourses()"
 				class="w-full sm:w-auto"
-			/>
-		</template>
-
-		<template #toggles>
-			<ToggleFilter
-				:modelValue="certification"
-				:label="__('Certification')"
-				:mobileLabel="__('Certification available')"
-				:tooltip="__('Only show courses that offer a certificate')"
-				@update:modelValue="setCertification"
 			/>
 		</template>
 
@@ -104,13 +90,11 @@ import {
 	createResource,
 	Dropdown,
 	FormControl,
-	TabButtons,
 	usePageMeta,
 } from 'frappe-ui'
 import ClearableCombobox from '@/components/Controls/ClearableCombobox.vue'
-import ToggleFilter from '@/components/Controls/ToggleFilter.vue'
 import ListPage from '@/components/Layouts/ListPage.vue'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, onMounted, ref } from 'vue'
 import { sessionStore } from '@/stores/session'
 import { canCreateCourse } from '@/utils'
 import CourseCard from '@/components/CourseCard.vue'
@@ -120,18 +104,10 @@ import NewCourseModal from '@/pages/Courses/NewCourseModal.vue'
 import CourseImportModal from '@/pages/Courses/CourseImportModal.vue'
 
 const user = inject('$user')
-const dayjs = inject('$dayjs')
 const start = ref(0)
 const currentCategory = ref(null)
 const title = ref('')
-const certification = ref(false)
-
-const setCertification = (value) => {
-	certification.value = value
-	updateCourses()
-}
 const filters = ref({})
-const currentTab = ref('live')
 const { brand } = sessionStore()
 const router = useRouter()
 const showCourseModal = ref(false)
@@ -146,10 +122,6 @@ const setFiltersFromQuery = () => {
 	let queries = new URLSearchParams(location.search)
 	title.value = queries.get('title') || ''
 	currentCategory.value = queries.get('category') || null
-	// `|| false` would keep the raw string, so ?certification=false read as on.
-	certification.value = queries.get('certification') === 'true'
-	const tab = queries.get('tab')
-	if (tab) currentTab.value = tab
 	if (queries.get('newCourse') == '1') {
 		showCourseModal.value = true
 	}
@@ -232,9 +204,7 @@ const updateCourses = () => {
 const updateFilters = () => {
 	updateCategoryFilter()
 	updateTitleFilter()
-	updateCertificationFilter()
-	updateTabFilter()
-	updateStudentFilter()
+	filters.value['published'] = 1
 	setQueryParams()
 }
 
@@ -254,59 +224,11 @@ const updateTitleFilter = () => {
 	}
 }
 
-const updateCertificationFilter = () => {
-	if (certification.value) {
-		filters.value['certification'] = 1
-	} else {
-		delete filters.value['certification']
-	}
-}
-
-const updateTabFilter = () => {
-	delete filters.value['live']
-	delete filters.value['created']
-	delete filters.value['published_on']
-	delete filters.value['upcoming']
-
-	if (currentTab.value == 'enrolled' && user.data?.is_student) {
-		filters.value['enrolled'] = 1
-		delete filters.value['published']
-	} else {
-		delete filters.value['published']
-		delete filters.value['enrolled']
-
-		if (currentTab.value == 'live') {
-			filters.value['published'] = 1
-			filters.value['upcoming'] = 0
-			filters.value['live'] = 1
-		} else if (currentTab.value == 'upcoming') {
-			filters.value['upcoming'] = 1
-		} else if (currentTab.value == 'new') {
-			filters.value['published'] = 1
-			filters.value['published_on'] = [
-				'>=',
-				dayjs().add(-3, 'month').format('YYYY-MM-DD'),
-			]
-		} else if (currentTab.value == 'created') {
-			filters.value['created'] = 1
-		} else if (currentTab.value == 'unpublished') {
-			filters.value['published'] = 0
-		}
-	}
-}
-
-const updateStudentFilter = () => {
-	if (!user.data || (user.data?.is_student && currentTab.value != 'enrolled')) {
-		filters.value['published'] = 1
-	}
-}
-
 const setQueryParams = () => {
 	let queries = new URLSearchParams(location.search)
 	let filterKeys = {
 		title: title.value,
 		category: currentCategory.value,
-		certification: certification.value,
 	}
 
 	Object.keys(filterKeys).forEach((key) => {
@@ -324,34 +246,6 @@ const setQueryParams = () => {
 
 	history.replaceState({}, '', `${location.pathname}${queryString}`)
 }
-
-watch(currentTab, () => {
-	updateCourses()
-})
-
-const courseTabs = computed(() => {
-	let tabs = [
-		{
-			label: __('Published'),
-			value: 'live',
-		},
-		{
-			label: __('Upcoming'),
-			value: 'upcoming',
-		},
-	]
-	if (
-		user.data?.is_moderator ||
-		user.data?.is_instructor ||
-		user.data?.is_evaluator
-	) {
-		tabs.push({ label: __('Created'), value: 'created' })
-		tabs.push({ label: __('Unpublished'), value: 'unpublished' })
-	} else if (user.data) {
-		tabs.push({ label: __('Enrolled'), value: 'enrolled' })
-	}
-	return tabs
-})
 
 const courseMenu = computed(() => {
 	return [
