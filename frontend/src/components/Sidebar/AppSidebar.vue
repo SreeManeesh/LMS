@@ -1,6 +1,6 @@
 <template>
 	<div
-		class="flex h-full flex-col justify-between transition-all duration-300 ease-in-out bg-[#072D18] overflow-x-hidden"
+		class="flex h-full flex-col justify-between transition-all duration-300 ease-in-out bg-[#0B214D] overflow-x-hidden"
 		:class="sidebarStore.isSidebarCollapsed ? 'w-14' : 'w-[260px]'"
 	>
 		<div
@@ -100,6 +100,39 @@
 				appName="learning"
 			/>
 
+			<button
+				v-if="isLoggedIn"
+				class="flex w-full h-9 cursor-pointer items-center rounded-lg text-white/80 hover:bg-white/10 duration-300 ease-in-out"
+				:class="
+					sidebarStore.isSidebarCollapsed ? 'justify-center' : 'px-2 py-1.5'
+				"
+				@click="logout.submit()"
+			>
+				<Tooltip
+					:text="__('Log out')"
+					placement="right"
+					:disabled="!sidebarStore.isSidebarCollapsed"
+				>
+					<LogOut class="size-4 stroke-1.5 text-white/70 flex-shrink-0" />
+				</Tooltip>
+				<Tooltip
+					:text="__('Log out')"
+					placement="right"
+					:disabled="!sidebarStore.isSidebarCollapsed"
+					:hoverDelay="1.5"
+				>
+					<span
+						class="min-w-0 truncate text-sm leading-5 duration-300 ease-in-out"
+						:class="
+							sidebarStore.isSidebarCollapsed
+								? 'ms-0 w-0 overflow-hidden opacity-0'
+								: 'ms-2 w-auto opacity-100'
+						"
+					>
+						{{ __('Log out') }}
+					</span>
+				</Tooltip>
+			</button>
 			<div
 				class="flex items-center mt-4"
 				:class="
@@ -174,6 +207,7 @@ import {
 	UserPlus,
 	Users,
 	BookText,
+	LogOut,
 } from 'lucide-vue-next'
 import {
 	TrialBanner,
@@ -191,7 +225,7 @@ import CollapseSidebar from '@/components/Icons/CollapseSidebar.vue'
 import SidebarLink from '@/components/Sidebar/SidebarLink.vue'
 import CommandPalette from '@/components/CommandPalette/CommandPalette.vue'
 
-const { user } = sessionStore()
+const { user, isLoggedIn, logout } = sessionStore()
 const { userResource } = usersStore()
 let sidebarStore = useSidebar()
 const socket = inject('$socket')
@@ -202,7 +236,6 @@ const isInstructor = ref(false)
 const {
 	sidebarSettings,
 	activeTab,
-	isSettingsOpen,
 	programs,
 	loadSidebarSettings,
 } = useSettings()
@@ -384,7 +417,7 @@ const steps = reactive([
 		onClick: () => {
 			minimize.value = true
 			activeTab.value = 'Members'
-			isSettingsOpen.value = true
+			router.push({ name: 'Settings' })
 		},
 	},
 	{

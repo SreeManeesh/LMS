@@ -167,7 +167,7 @@ describe('PersonaForm', () => {
 		expect(pushMock).toHaveBeenCalledTimes(1)
 	})
 
-	it('skip persists the flag and routes Home', async () => {
+	it('skip persists the flag and routes Courses', async () => {
 		const wrapper = mountForm()
 		await wrapper.find('button[type="button"]').trigger('click')
 		await flushPromises()
@@ -179,7 +179,7 @@ describe('PersonaForm', () => {
 		expect(persist).toBeTruthy()
 		vi.runAllTimers()
 		await flushPromises()
-		expect(pushMock).toHaveBeenCalledWith({ name: 'Home' })
+		expect(pushMock).toHaveBeenCalledWith({ name: 'Courses' })
 	})
 
 	it('skip on the outcome screen still submits the collected answers', async () => {
@@ -204,6 +204,6 @@ describe('PersonaForm', () => {
 		})
 		vi.runAllTimers()
 		await flushPromises()
-		expect(pushMock).toHaveBeenCalledWith({ name: 'Home' })
+		expect(pushMock).toHaveBeenCalledWith({ name: 'Courses' })
 	})
 })

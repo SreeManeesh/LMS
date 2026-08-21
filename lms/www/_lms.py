@@ -218,13 +218,6 @@ def get_meta_from_document(app_path):
 			"link": get_lms_route(f"job-openings/{job_opening_name}"),
 		}
 
-	if app_path == "statistics":
-		return {
-			"title": _("Statistics"),
-			"keywords": "Enrollment Count, Completion, Signups",
-			"link": get_lms_route("statistics"),
-		}
-
 	if re.match(r"^user/.*$", app_path):
 		username = app_path.split("/")[1]
 		user = frappe.db.get_value(

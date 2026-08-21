@@ -15,14 +15,20 @@
 					  }
 			"
 		>
-			<!-- <div class="flex items-center flex-wrap relative top-4 px-2 w-fit">
+			<div class="flex items-center flex-wrap relative top-4 px-2 w-fit">
 				<div
-					v-if="course.featured"
-					class="flex items-center gap-x-1 text-xs text-ink-amber-6 bg-surface-base border border-outline-amber-1 px-2 py-0.5 rounded-md me-1 mb-1"
+					v-if="course.course_type"
+					class="flex items-center gap-x-1 text-[11px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-md me-1 mb-1"
+					:class="courseTypeClasses"
 				>
-					<Star class="size-3 stroke-2" />
+					<span v-if="course.course_type === 'Featured'">
+						<Star class="size-3 stroke-2" />
+					</span>
+					<span v-else-if="course.course_type === 'Paid'">
+						<Lock class="size-3 stroke-2" />
+					</span>
 					<span>
-						{{ __('Featured') }}
+						{{ course.course_type }}
 					</span>
 				</div>
 				<div
@@ -32,7 +38,7 @@
 				>
 					{{ tag }}
 				</div>
-			</div> -->
+			</div>
 			<div
 				v-if="!course.image"
 				class="flex items-center justify-center text-white flex-1 font-extrabold my-auto px-5 text-center leading-6 h-full"
@@ -119,18 +125,31 @@
 					<CourseInstructors :instructors="course.instructors" />
 				</div>
 
-				<div class="flex items-center gap-x-2">
-					<div v-if="course.paid_course" class="font-semibold">
-						{{ course.price }}
-					</div>
-
-					<Tooltip
-						v-if="course.paid_certificate || course.enable_certification"
-						:text="__('Get Certified')"
-					>
-						<span class="lucide-graduation-cap size-5 text-ink-gray-7" />
-					</Tooltip>
+<div class="flex items-center gap-x-2">
+				<div
+					v-if="
+						course.paid_course ||
+						course.course_type === 'Featured' ||
+						course.course_type === 'Paid'
+					"
+					class="font-semibold text-[#132D63]"
+				>
+					{{ course.price }}
 				</div>
+				<div
+					v-else-if="course.course_type === 'Free'"
+					class="text-xs font-semibold uppercase tracking-wide text-[#166534]"
+				>
+					{{ __('Free') }}
+				</div>
+
+				<Tooltip
+					v-if="course.paid_certificate || course.enable_certification"
+					:text="__('Get Certified')"
+				>
+					<span class="lucide-graduation-cap size-5 text-ink-gray-7" />
+				</Tooltip>
+			</div>
 			</div>
 		</div>
 	</div>
@@ -138,8 +157,8 @@
 <script setup>
 import { sessionStore } from '@/stores/session'
 import { Tooltip } from 'frappe-ui'
+import { Star, Lock } from 'lucide-vue-next'
 import { formatAmount, formatRating } from '@/utils'
-import { theme } from '@/utils/theme'
 import { computed, watch } from 'vue'
 import CourseInstructors from '@/components/CourseInstructors.vue'
 import UserAvatar from '@/components/UserAvatar.vue'
@@ -157,6 +176,16 @@ const props = defineProps({
 const gradientColor = computed(() => {
 	let color = props.course.card_gradient?.toLowerCase() || 'blue'
 	return `linear-gradient(to top right, black, var(--${color}-400))`
+})
+
+const courseTypeClasses = computed(() => {
+	if (props.course.course_type === 'Featured') {
+		return 'text-[#0081A7] bg-[#E0F6FB] border border-[#B8EAF5]'
+	}
+	if (props.course.course_type === 'Paid') {
+		return 'text-[#132D63] bg-[#E8EDF7] border border-[#D0DBEE]'
+	}
+	return 'text-[#166534] bg-[#EAF6EE] border border-[#CBE8D4]'
 })
 </script>
 <style>

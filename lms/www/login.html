@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+	<meta name="generator" content="frappe">
+	<meta name="csrf-token" content="{{ csrf_token }}">
+	<meta name="robots" content="noindex">
+	<title>{{ _("Sign in") }} — {{ app_name }}</title>
+	<link rel="shortcut icon" href="{{ favicon }}" type="image/x-icon">
+	<style>
+		:root {
+			--brand-900: #050e22;
+			--brand-800: #0B214D;
+			--brand-700: #123367;
+			--accent-1: #4f8cff;
+			--accent-2: #7c5cff;
+			--accent-3: #22d3ee;
+			--text-hi: #ffffff;
+			--text-mid: rgba(255, 255, 255, 0.72);
+			--text-low: rgba(255, 255, 255, 0.45);
+			--danger: #ff6b6b;
+			--success: #34d399;
+			--glass: rgba(255, 255, 255, 0.07);
+			--glass-strong: rgba(255, 255, 255, 0.11);
+			--stroke: rgba(255, 255, 255, 0.16);
+		}
+
+		* { margin: 0; padding: 0; box-sizing: border-box; }
+
+		html, body { height: 100%; }
+
+		body {
+			font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+			color: var(--text-hi);
+			background: linear-gradient(135deg, var(--brand-900) 0%, var(--brand-800) 52%, #16376e 100%);
+			overflow-x: hidden;
+			-webkit-font-smoothing: antialiased;
+		}
+
+		/* ---------- animated backdrop ---------- */
+		.bg { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+
+		.bg::after {
+			content: "";
+			position: absolute; inset: 0;
+			background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
+			background-size: 34px 34px;
+			mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000 0%, transparent 75%);
+			-webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 40%, #000 0%, transparent 75%);
+		}
+
+		.orb {
+			position: absolute;
+			border-radius: 50%;
+			filter: blur(90px);
+			opacity: 0.55;
+			animation: drift 22s ease-in-out infinite alternate;
+			will-change: transform;
+		}
+		.orb-1 { width: 480px; height: 480px; top: -140px; left: -120px; background: radial-gradient(circle, var(--accent-1), transparent 65%); }
+		.orb-2 { width: 520px; height: 520px; bottom: -180px; right: -140px; background: radial-gradient(circle, var(--accent-2), transparent 65%); animation-delay: -8s; animation-duration: 26s; }
+		.orb-3 { width: 340px; height: 340px; top: 40%; left: 55%; background: radial-gradient(circle, var(--accent-3), transparent 65%); opacity: 0.32; animation-delay: -14s; animation-duration: 30s; }
+
+		@keyframes drift {
+			from { transform: translate(0, 0) scale(1); }
+			to { transform: translate(70px, -50px) scale(1.15); }
+		}
+
+		/* ---------- layout ---------- */
+		.shell {
+			position: relative; z-index: 1;
+			min-height: 100%;
+			display: flex; flex-direction: column; align-items: center; justify-content: center;
+			padding: 48px 20px;
+		}
+
+		.brand { text-align: center; margin-bottom: 28px; animation: rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both; }
+		.brand-logo {
+			width: 100%;
+			max-width: 340px;
+			height: auto;
+			object-fit: contain;
+			display: inline-block;
+			filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.35));
+			transition: transform 0.3s ease, filter 0.3s ease;
+		}
+		.brand-logo:hover { transform: translateY(-3px) scale(1.04); filter: drop-shadow(0 18px 36px rgba(0, 0, 0, 0.45)); }
+		.brand h1 {
+			margin-top: 18px;
+			font-size: 26px; font-weight: 700; letter-spacing: -0.02em;
+			background: linear-gradient(90deg, #ffffff 20%, #a9c8ff 60%, #7ce0f2 100%);
+			-webkit-background-clip: text; background-clip: text; color: transparent;
+		}
+		.brand p { margin-top: 6px; font-size: 14px; color: var(--text-mid); }
+
+		/* ---------- card ---------- */
+		.card {
+			width: 100%; max-width: 420px;
+			background: linear-gradient(160deg, var(--glass-strong), var(--glass));
+			border: 1px solid var(--stroke);
+			border-radius: 24px;
+			padding: 34px 32px 30px;
+			box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+			backdrop-filter: blur(22px);
+			-webkit-backdrop-filter: blur(22px);
+			animation: rise 0.8s 0.12s cubic-bezier(0.22, 1, 0.36, 1) both;
+			position: relative;
+		}
+
+		@keyframes rise {
+			from { opacity: 0; transform: translateY(26px); }
+			to { opacity: 1; transform: translateY(0); }
+		}
+
+		/* ---------- tabs ---------- */
+		.tabs {
+			position: relative;
+			display: grid; grid-template-columns: 1fr 1fr;
+			background: rgba(0, 0, 0, 0.28);
+			border: 1px solid var(--stroke);
+			border-radius: 14px;
+			padding: 5px;
+			margin-bottom: 26px;
+		}
+		.tab {
+			position: relative; z-index: 1;
+			border: 0; background: transparent; cursor: pointer;
+			padding: 10px 12px;
+			border-radius: 10px;
+			font-size: 14px; font-weight: 600; color: var(--text-low);
+			transition: color 0.3s ease;
+			font-family: inherit;
+		}
+		.tab.active { color: #fff; }
+		.tab-indicator {
+			position: absolute; top: 5px; left: 5px;
+			width: calc(50% - 5px); height: calc(100% - 10px);
+			background: linear-gradient(120deg, var(--accent-1), var(--accent-2));
+			border-radius: 10px;
+			box-shadow: 0 6px 20px rgba(79, 140, 255, 0.4);
+			transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+		}
+		.tabs.signup-on .tab-indicator { transform: translateX(100%); }
+
+		/* ---------- panels ---------- */
+		.panel { display: none; }
+		.panel.active { display: block; animation: panelIn 0.38s cubic-bezier(0.22, 1, 0.36, 1) both; }
+		@keyframes panelIn {
+			from { opacity: 0; transform: translateX(14px); }
+			to { opacity: 1; transform: translateX(0); }
+		}
+
+		.field { margin-bottom: 16px; }
+		.field label {
+			display: block;
+			font-size: 12.5px; font-weight: 600; color: var(--text-mid);
+			margin-bottom: 7px; letter-spacing: 0.02em;
+		}
+		.control { position: relative; }
+		.control svg {
+			position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+			width: 17px; height: 17px; color: var(--text-low);
+			pointer-events: none; transition: color 0.3s ease;
+		}
+		.control input {
+			width: 100%;
+			background: rgba(0, 0, 0, 0.25);
+			border: 1px solid var(--stroke);
+			border-radius: 12px;
+			color: #fff;
+			font-size: 14.5px;
+			padding: 13px 44px 13px 42px;
+			outline: none;
+			font-family: inherit;
+			transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+		}
+		.control input::placeholder { color: rgba(255, 255, 255, 0.3); }
+		.control input:focus {
+			border-color: rgba(124, 92, 255, 0.75);
+			background: rgba(0, 0, 0, 0.38);
+			box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.18);
+		}
+		.control:focus-within svg { color: #b7c9ff; }
+		.control .eye {
+			position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+			width: 32px; height: 32px;
+			display: grid; place-items: center;
+			border-radius: 8px; border: 0; background: transparent; cursor: pointer;
+			color: var(--text-low);
+			transition: color 0.2s ease, background 0.2s ease;
+		}
+		.control .eye:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+		.control .eye svg { position: static; transform: none; width: 17px; height: 17px; }
+
+		.field-row { display: flex; align-items: center; justify-content: space-between; margin: 2px 0 20px; }
+		.field-row a {
+			font-size: 12.5px; color: var(--text-mid); text-decoration: none;
+			transition: color 0.2s ease;
+		}
+		.field-row a:hover { color: #b7c9ff; text-decoration: underline; }
+
+		.btn {
+			position: relative; overflow: hidden;
+			width: 100%; border: 0; cursor: pointer;
+			padding: 14px 16px;
+			border-radius: 12px;
+			font-size: 14.5px; font-weight: 700; color: #fff;
+			font-family: inherit;
+			background: linear-gradient(120deg, var(--accent-1), var(--accent-2));
+			box-shadow: 0 10px 28px rgba(79, 140, 255, 0.35);
+			transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+		}
+		.btn:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(79, 140, 255, 0.45); filter: brightness(1.06); }
+		.btn:active { transform: translateY(0) scale(0.99); }
+		.btn:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+		.btn .ripple {
+			position: absolute; border-radius: 50%;
+			background: rgba(255, 255, 255, 0.35);
+			transform: scale(0);
+			animation: ripple 0.6s ease-out forwards;
+			pointer-events: none;
+		}
+		@keyframes ripple { to { transform: scale(4); opacity: 0; } }
+		.spinner {
+			display: inline-block; vertical-align: -2px;
+			width: 17px; height: 17px;
+			border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff;
+			border-radius: 50%;
+			animation: spin 0.7s linear infinite;
+		}
+		@keyframes spin { to { transform: rotate(360deg); } }
+
+		/* ---------- banners ---------- */
+		.banner {
+			display: none;
+			margin-bottom: 16px;
+			padding: 11px 14px;
+			border-radius: 12px;
+			font-size: 13px; line-height: 1.5;
+			border: 1px solid;
+		}
+		.banner.show { display: flex; gap: 9px; align-items: flex-start; animation: shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
+		.banner.success {
+			background: rgba(52, 211, 153, 0.12);
+			border-color: rgba(52, 211, 153, 0.4);
+			color: #a7f3d0;
+			animation-name: fadeIn;
+		}
+		.banner.error { background: rgba(255, 107, 107, 0.12); border-color: rgba(255, 107, 107, 0.42); color: #ffc9c9; }
+		.banner svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+		@keyframes shake {
+			10%, 90% { transform: translateX(-1px); }
+			20%, 80% { transform: translateX(2px); }
+			30%, 50%, 70% { transform: translateX(-4px); }
+			40%, 60% { transform: translateX(4px); }
+		}
+		@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+		.select-field select {
+			width: 100%;
+			background: rgba(0, 0, 0, 0.25);
+			border: 1px solid var(--stroke);
+			border-radius: 12px;
+			color: #fff;
+			font-size: 14.5px;
+			padding: 13px 14px;
+			outline: none;
+			font-family: inherit;
+			transition: border-color 0.3s ease, box-shadow 0.3s ease;
+			appearance: none;
+			background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23ffffff88' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+			background-repeat: no-repeat;
+			background-position: right 14px center;
+		}
+		.select-field select:focus { border-color: rgba(124, 92, 255, 0.75); box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.18); }
+		.select-field select option { color: #1f2937; background: #fff; }
+
+		.terms {
+			display: flex; gap: 10px; align-items: flex-start;
+			font-size: 13px; color: var(--text-mid); line-height: 1.55;
+			margin-bottom: 18px; cursor: pointer;
+		}
+		.terms input { width: 17px; height: 17px; margin-top: 1px; accent-color: var(--accent-1); cursor: pointer; }
+
+		.panel-foot { margin-top: 20px; text-align: center; font-size: 13px; color: var(--text-low); }
+		.panel-foot a { color: var(--text-mid); text-decoration: none; font-weight: 600; transition: color 0.2s ease; }
+		.panel-foot a:hover { color: #b7c9ff; text-decoration: underline; }
+
+		.foot { margin-top: 26px; font-size: 12.5px; color: var(--text-low); text-align: center; animation: rise 0.8s 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+		.foot a { color: var(--text-mid); text-decoration: none; }
+		.foot a:hover { color: #b7c9ff; text-decoration: underline; }
+
+		@media (max-width: 480px) {
+			.card { padding: 26px 22px 24px; border-radius: 20px; }
+			.orb-1 { width: 320px; height: 320px; }
+			.orb-2 { width: 340px; height: 340px; }
+		}
+		@media (prefers-reduced-motion: reduce) {
+			.orb, .brand, .card, .foot { animation: none !important; }
+		}
+	</style>
+</head>
+<body frappe-session-status="logged-out" data-path="login">
+	<div class="bg" aria-hidden="true">
+		<div class="orb orb-1"></div>
+		<div class="orb orb-2"></div>
+		<div class="orb orb-3"></div>
+	</div>
+
+	<main class="shell">
+		<div class="brand">
+			<img class="brand-logo" src="{{ logo }}" alt="Data Counsel logo">
+		</div>
+
+		<div class="card" id="card">
+			<div class="tabs" id="tabs">
+				<button type="button" class="tab active" data-panel="signin">{{ _("Sign In") }}</button>
+				{% if not disable_signup %}
+				<button type="button" class="tab" data-panel="signup">{{ _("Sign Up") }}</button>
+				{% endif %}
+				<span class="tab-indicator"></span>
+			</div>
+
+			<!-- SIGN IN -->
+			<section class="panel active" id="panel-signin">
+				<div class="banner error" id="signin-banner" role="alert"></div>
+				<form id="signin-form" novalidate autocomplete="on">
+					<div class="field">
+						<label for="login_email">{{ _("Email") }}</label>
+						<div class="control">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+							<input type="email" id="login_email" name="usr" placeholder="you@company.com" required autofocus autocomplete="username">
+						</div>
+					</div>
+					<div class="field">
+						<label for="login_password">{{ _("Password") }}</label>
+						<div class="control">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+							<input type="password" id="login_password" name="pwd" placeholder="••••••••" required autocomplete="current-password">
+							<button type="button" class="eye" data-toggle="login_password" aria-label="{{ _('Toggle password visibility') }}">
+								<svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+								<svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>
+							</button>
+						</div>
+					</div>
+					<div class="field-row">
+						<span></span>
+						<a href="#" id="forgot-link">{{ _("Forgot password?") }}</a>
+					</div>
+					<button type="submit" class="btn" id="signin-btn">{{ _("Sign In") }}</button>
+				</form>
+			</section>
+
+			<!-- SIGN UP -->
+			<section class="panel" id="panel-signup">
+				<div class="banner error" id="signup-banner" role="alert"></div>
+				<form id="signup-form" novalidate>
+					<div class="field">
+						<label for="signup_fullname">{{ _("Full Name") }}</label>
+						<div class="control">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+							<input type="text" id="signup_fullname" placeholder="{{ _('Jane Doe') }}" required autocomplete="name">
+						</div>
+					</div>
+					<div class="field">
+						<label for="signup_email">{{ _("Email") }}</label>
+						<div class="control">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+							<input type="email" id="signup_email" placeholder="you@company.com" required autocomplete="email">
+						</div>
+					</div>
+					{% if user_category %}
+					<div class="field select-field">
+						<label for="signup_category">{{ _("I am a") }}</label>
+						<select id="signup_category" required>
+							<option value="">{{ _("Select category") }}</option>
+							<option value="Business Owner">{{ _("Business Owner") }}</option>
+							<option value="Manager (Sales/Marketing/Customer)">{{ _("Manager (Sales/Marketing/Customer)") }}</option>
+							<option value="Employee">{{ _("Employee") }}</option>
+							<option value="Student">{{ _("Student") }}</option>
+							<option value="Freelancer/Just looking">{{ _("Freelancer/Just looking") }}</option>
+							<option value="Others">{{ _("Others") }}</option>
+						</select>
+					</div>
+					{% endif %}
+					{% if custom_signup_content %}
+					<label class="terms">
+						<input type="checkbox" id="signup-terms" required>
+						<span>{{ custom_signup_content }}</span>
+					</label>
+					{% endif %}
+					<button type="submit" class="btn" id="signup-btn">{{ _("Create Account") }}</button>
+				</form>
+				<p class="panel-foot">
+					{{ _("Already have an account?") }}
+					<a href="#" data-panel="signin">{{ _("Sign in") }}</a>
+				</p>
+			</section>
+
+			<!-- FORGOT -->
+			<section class="panel" id="panel-forgot">
+				<div class="banner success" id="forgot-banner"></div>
+				<form id="forgot-form" novalidate>
+					<div class="field">
+						<label for="forgot_email">{{ _("Email") }}</label>
+						<div class="control">
+							<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+							<input type="email" id="forgot_email" placeholder="you@company.com" required autocomplete="email">
+						</div>
+					</div>
+					<button type="submit" class="btn" id="forgot-btn">{{ _("Send Reset Link") }}</button>
+				</form>
+				<p class="panel-foot">
+					<a href="#" data-panel="signin">{{ _("Back to sign in") }}</a>
+				</p>
+			</section>
+		</div>
+
+		<p class="foot">
+			&copy; {{ frappe.utils.now_datetime().year }} {{ app_name }} &middot;
+			<a href="{{ lms_path }}">{{ _("Back to site") }}</a>
+		</p>
+	</main>
+
+	<script>
+		(function () {
+			"use strict";
+			var REDIRECT_TO = {{ redirect_to | tojson }};
+
+			function $(sel, root) { return (root || document).querySelector(sel); }
+			function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+			function csrf() {
+				var m = document.querySelector('meta[name="csrf-token"]');
+				return m ? m.getAttribute("content") : "";
+			}
+
+			function post(url, data) {
+				return fetch(url, {
+					method: "POST",
+					credentials: "same-origin",
+					headers: {
+						"Content-Type": "application/json",
+						"Accept": "application/json",
+						"X-Frappe-CSRF-Token": csrf(),
+					},
+					body: JSON.stringify(data),
+				}).then(function (res) {
+					return res.json().catch(function () { return {}; }).then(function (json) {
+						if (!res.ok) {
+							var err = new Error(extractError(json) || ("Request failed (" + res.status + ")"));
+							err.json = json;
+							err.status = res.status;
+							throw err;
+						}
+						return json;
+					});
+				});
+			}
+
+			function extractError(json) {
+				if (json._server_messages) {
+					try {
+						var msgs = JSON.parse(json._server_messages);
+						return msgs.map(function (m) {
+							try { return JSON.parse(m).message || m; } catch (e) { return m; }
+						}).filter(Boolean).join("<br>");
+					} catch (e) {}
+				}
+				if (json.exception) return json.exception;
+				if (json.message && typeof json.message === "string") return json.message;
+				return null;
+			}
+
+			function setBanner(id, message) {
+				var banner = $("#" + id);
+				if (!message) { banner.classList.remove("show"); banner.innerHTML = ""; return; }
+				banner.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg><span>' + message + "</span>";
+				banner.classList.remove("show");
+				void banner.offsetWidth;
+				banner.classList.add("show");
+			}
+
+			function setBusy(btn, busy, label) {
+				if (busy) {
+					btn.dataset.label = btn.textContent.trim();
+					btn.disabled = true;
+					btn.innerHTML = '<span class="spinner" aria-hidden="true"></span>';
+				} else {
+					btn.disabled = false;
+					btn.textContent = label || btn.dataset.label || "";
+				}
+			}
+
+			function ripple(btn, event) {
+				var rect = btn.getBoundingClientRect();
+				var size = Math.max(rect.width, rect.height);
+				var span = document.createElement("span");
+				span.className = "ripple";
+				span.style.width = span.style.height = size + "px";
+				span.style.left = (event.clientX - rect.left - size / 2) + "px";
+				span.style.top = (event.clientY - rect.top - size / 2) + "px";
+				btn.appendChild(span);
+				setTimeout(function () { span.remove(); }, 650);
+			}
+
+			/* ---------- panel navigation ---------- */
+			function showPanel(name, fromTab) {
+				var tabs = $("#tabs");
+				var isAuth = name === "signin" || name === "signup";
+
+				$$(".panel").forEach(function (p) { p.classList.remove("active"); });
+				$("#panel-" + name).classList.add("active");
+
+				tabs.style.display = isAuth ? "" : "none";
+
+				$$(".tab").forEach(function (t) {
+					t.classList.toggle("active", t.dataset.panel === name);
+				});
+				tabs.classList.toggle("signup-on", name === "signup");
+
+				if (isAuth) {
+					$("#card").style.animation = "none";
+					void $("#card").offsetWidth;
+					$("#card").style.animation = "";
+				}
+			}
+
+			$$(".tab").forEach(function (tab) {
+				tab.addEventListener("click", function () {
+					showPanel(tab.dataset.panel, true);
+				});
+			});
+
+			$$("a[data-panel]").forEach(function (link) {
+				link.addEventListener("click", function (e) {
+					e.preventDefault();
+					showPanel(link.dataset.panel);
+				});
+			});
+
+			$("#forgot-link").addEventListener("click", function (e) {
+				e.preventDefault();
+				var email = $("#login_email").value.trim();
+				if (email) $("#forgot_email").value = email;
+				setBanner("forgot-banner", "");
+				showPanel("forgot");
+			});
+
+			/* ---------- password toggle ---------- */
+			$$("[data-toggle]").forEach(function (btn) {
+				btn.addEventListener("click", function () {
+					var input = $("#" + btn.dataset.toggle);
+					var show = input.type === "password";
+					input.type = show ? "text" : "password";
+					btn.querySelector(".icon-eye").style.display = show ? "none" : "";
+					btn.querySelector(".icon-eye-off").style.display = show ? "" : "none";
+				});
+			});
+
+			/* ---------- sign in ---------- */
+			$("#signin-form").addEventListener("submit", function (e) {
+				e.preventDefault();
+				var email = $("#login_email").value.trim();
+				var pwd = $("#login_password").value;
+				var btn = $("#signin-btn");
+				setBanner("signin-banner", "");
+
+				if (!email || !pwd) {
+					setBanner("signin-banner", "{{ _('Please enter your email and password.') }}");
+					$("#login_password").focus();
+					return;
+				}
+
+				setBusy(btn, true);
+				post("/api/method/login", { usr: email, pwd: pwd }).then(function (json) {
+					// Website users get message "No App", system users "Logged In" —
+					// the home_page (or the redirect-to param) tells us where to go.
+					var target = REDIRECT_TO || json.home_page || "{{ lms_path }}";
+					window.location.href = target;
+				}).catch(function (err) {
+					setBusy(btn, false);
+					setBanner("signin-banner", err.message || "{{ _('Invalid email or password.') }}");
+					$("#login_password").focus();
+				});
+			});
+
+			/* ---------- sign up ---------- */
+			$("#signup-form").addEventListener("submit", function (e) {
+				e.preventDefault();
+				var full_name = $("#signup_fullname").value.trim();
+				var email = $("#signup_email").value.trim();
+				var categoryEl = $("#signup_category");
+				var termsEl = $("#signup-terms");
+				var btn = $("#signup-btn");
+				setBanner("signup-banner", "");
+
+				if (!full_name || !email) {
+					setBanner("signup-banner", "{{ _('Please enter your name and email.') }}");
+					return;
+				}
+				if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+					setBanner("signup-banner", "{{ _('Please enter a valid email address.') }}");
+					return;
+				}
+				if (termsEl && !termsEl.checked) {
+					setBanner("signup-banner", "{{ _('Please accept the terms and conditions.') }}");
+					return;
+				}
+
+				setBusy(btn, true);
+				post("/api/method/lms.lms.user.sign_up", {
+					email: email,
+					full_name: full_name,
+					verify_terms: termsEl ? (termsEl.checked ? 1 : 0) : 0,
+					user_category: categoryEl ? categoryEl.value : "",
+				}).then(function (json) {
+					setBusy(btn, false, "{{ _('Create Account') }}");
+					var status = Array.isArray(json.message) ? json.message[0] : null;
+					var text = Array.isArray(json.message) ? json.message[1] : null;
+
+					if (status === 1 || status === 2) {
+						setBanner("signup-banner", text || "{{ _('Account created successfully!') }}");
+						showPanel("signin");
+						$("#login_email").value = email;
+						$("#login_password").focus();
+					} else {
+						setBanner("signup-banner", text || "{{ _('Could not create your account.') }}");
+					}
+				}).catch(function (err) {
+					setBusy(btn, false, "{{ _('Create Account') }}");
+					setBanner("signup-banner", err.message || "{{ _('Could not create your account.') }}");
+				});
+			});
+
+			/* ---------- forgot password ---------- */
+			$("#forgot-form").addEventListener("submit", function (e) {
+				e.preventDefault();
+				var email = $("#forgot_email").value.trim();
+				var btn = $("#forgot-btn");
+				setBanner("forgot-banner", "");
+
+				if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+					setBanner("forgot-banner", "{{ _('Please enter a valid email address.') }}");
+					return;
+				}
+
+				setBusy(btn, true);
+				post("/api/method/frappe.core.doctype.user.user.reset_password", { user: email })
+					.then(function () {
+						setBusy(btn, false, "{{ _('Send Reset Link') }}");
+						setBanner("forgot-banner", "{{ _('If an account exists for that email, a password reset link has been sent.') }}");
+					})
+					.catch(function () {
+						setBusy(btn, false, "{{ _('Send Reset Link') }}");
+						setBanner("forgot-banner", "{{ _('If an account exists for that email, a password reset link has been sent.') }}");
+					});
+			});
+
+			/* ---------- ripple + Enter on panels ---------- */
+			$$(".btn").forEach(function (btn) {
+				btn.addEventListener("mousedown", function (e) { ripple(btn, e); });
+			});
+
+			var panel = new URLSearchParams(window.location.hash.slice(1)).get("panel");
+			if (panel === "signup" && document.querySelector('.tab[data-panel="signup"]')) {
+				showPanel("signup");
+			}
+		})();
+	</script>
+</body>
+</html>

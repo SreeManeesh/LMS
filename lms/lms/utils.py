@@ -155,6 +155,7 @@ def get_membership(course: str, member: str = None):
 				"course",
 				"purchased_certificate",
 				"certificate",
+				"admin_unlocked",
 			],
 			as_dict=True,
 		)
@@ -909,7 +910,7 @@ def get_course_card_details(courses: list) -> list:
 	for course in courses:
 		course.instructors = get_instructors("LMS Course", course.name)
 
-		if course.paid_course and course.published == 1:
+		if (course.paid_course or course.course_type == "Featured") and course.published == 1:
 			course.amount, course.currency = check_multicurrency(
 				course.course_price, course.currency, None, course.amount_usd
 			)
@@ -1006,6 +1007,172 @@ def get_course_content_stats(course: str) -> dict:
 	return {"quiz_count": quiz_count}
 
 
+PAID_ACCESS_VALIDITY_MONTHS = 6
+
+
+def get_course_access(course: str, member: str | None = None) -> dict:
+	"""Effective paid-content access of ``member`` for ``course``.
+
+	Returns ``{"has_access": bool, "expires_on": str | None, "reason": str | None}``:
+
+	- ``reason`` is one of ``None`` (open), ``payment-required``, ``expired``,
+	  ``not-enrolled`` or ``not-found``.
+	- Free courses: enrollment (checked by callers) decides access, so this is
+	  always open.
+	- Paid / Featured / legacy ``paid_course`` courses: membership alone is not
+	  enough. Access requires a moderator-realm role, the course instructor, an
+	  admin unlock on the enrollment, or a confirmed course payment that is still
+	  within its 6-month validity window (counted from the payment date).
+	"""
+	member = member or frappe.session.user
+	course_row = frappe.db.get_value(
+		"LMS Course", course, ["course_type", "paid_course"], as_dict=True
+	)
+	if not course_row:
+		return {"has_access": False, "expires_on": None, "reason": "not-found"}
+
+	requires_payment = course_row.course_type in ("Paid", "Featured") or course_row.paid_course
+	if not requires_payment:
+		return {"has_access": True, "expires_on": None, "reason": None}
+
+	if has_moderator_role(member) or has_course_instructor_role(member):
+		return {"has_access": True, "expires_on": None, "reason": None}
+	for instructor in get_instructors("LMS Course", course):
+		if instructor.name == member:
+			return {"has_access": True, "expires_on": None, "reason": None}
+
+	enrollment = frappe.db.get_value(
+		"LMS Enrollment",
+		{"course": course, "member": member},
+		["name", "admin_unlocked"],
+		as_dict=True,
+	)
+	if not enrollment:
+		return {"has_access": False, "expires_on": None, "reason": "not-enrolled"}
+
+	if enrollment.admin_unlocked:
+		return {"has_access": True, "expires_on": None, "reason": None}
+
+	payment_date = frappe.db.get_value(
+		"LMS Payment",
+		{
+			"payment_for_document_type": "LMS Course",
+			"payment_for_document": course,
+			"member": member,
+			"payment_received": 1,
+			"payment_for_certificate": 0,
+		},
+		"creation",
+		order_by="creation desc",
+	)
+	if not payment_date:
+		return {"has_access": False, "expires_on": None, "reason": "payment-required"}
+
+	expires_on = add_months(getdate(payment_date), PAID_ACCESS_VALIDITY_MONTHS)
+	has_access = getdate() <= expires_on
+	return {
+		"has_access": has_access,
+		"expires_on": expires_on.strftime("%Y-%m-%d"),
+		"reason": None if has_access else "expired",
+	}
+
+
+def has_full_course_access(course: str, member: str | None = None) -> bool:
+	"""True when ``member`` may attempt quizzes/assignments/certification of ``course``.
+
+	Free courses: enrollment decides access. Paid and Featured courses: an
+	enrolled member additionally needs a confirmed course payment that is still
+	within its 6-month validity window, an admin unlock, or a privileged role.
+	"""
+	return get_course_access(course, member)["has_access"]
+
+
+def raise_paywall_if_needed(course: str | None) -> None:
+	"""Raise a permission error when `course` requires payment and
+	``frappe.session.user`` is an enrolled member without active access
+	(payment missing or expired). Everything else passes."""
+	if not course:
+		return
+	course_row = frappe.db.get_value("LMS Course", course, ["course_type", "paid_course"], as_dict=True)
+	if not course_row or (course_row.course_type not in ("Paid", "Featured") and not course_row.paid_course):
+		return
+	member = frappe.session.user
+	if has_moderator_role(member) or has_course_instructor_role(member):
+		return
+	if not frappe.db.exists("LMS Enrollment", {"course": course, "member": member}):
+		return
+	access = get_course_access(course, member)
+	if access["has_access"]:
+		return
+	if course_row.course_type == "Featured":
+		message = _(
+			"This is a Featured course. Please complete the upgrade payment to access quizzes, assignments, and certification."
+		)
+	elif access["reason"] == "expired":
+		message = _("Your access to this course has expired. Please renew your access to continue.")
+	else:
+		message = _("Please complete the payment for this course to access quizzes, assignments, and certification.")
+	frappe.throw(message, frappe.PermissionError)
+
+
+def raise_featured_paywall_if_needed(course: str | None) -> None:
+	"""Backward-compatible alias of raise_paywall_if_needed."""
+	raise_paywall_if_needed(course)
+
+
+@frappe.whitelist()
+def update_course_access(course: str, member: str, unlocked: int = 1) -> dict:
+	"""Admin-only: grant or revoke paid-course access for a member's login,
+	regardless of payment status. Grants are not time-limited."""
+	if not has_moderator_role() and not has_course_instructor_role():
+		frappe.throw(
+			_("You do not have permission to manage course access."),
+			frappe.PermissionError,
+		)
+	enrollment_name = frappe.db.exists("LMS Enrollment", {"course": course, "member": member})
+	if not enrollment_name:
+		frappe.throw(_("{0} is not enrolled in this course.").format(member))
+	frappe.db.set_value("LMS Enrollment", enrollment_name, "admin_unlocked", int(bool(unlocked)))
+	return {
+		"course": course,
+		"member": member,
+		"admin_unlocked": int(bool(unlocked)),
+	}
+
+
+def raise_featured_paywall_if_needed(course: str | None) -> None:
+	"""Raise a permission error when `course` is Featured and `frappe.session.user`
+	is an enrolled member without the upgrade payment. Everything else passes."""
+	if not course:
+		return
+	if frappe.db.get_value("LMS Course", course, "course_type") != "Featured":
+		return
+	member = frappe.session.user
+	if has_moderator_role(member):
+		return
+	if not frappe.db.exists("LMS Enrollment", {"course": course, "member": member}):
+		return
+	if has_full_course_access(course, member):
+		return
+	frappe.throw(
+		_(
+			"This is a Featured course. Please complete the upgrade payment to access quizzes, assignments, and certification."
+		),
+		frappe.PermissionError,
+	)
+
+
+def get_quiz_courses(quiz: str) -> set:
+	"""Owning courses of a quiz: the authoritative LMS Quiz.course link plus any
+	lesson that references it through the manually-set quiz_id field."""
+	courses = set()
+	quiz_course = frappe.db.get_value("LMS Quiz", quiz, "course")
+	if quiz_course:
+		courses.add(quiz_course)
+	courses.update(frappe.get_all("Course Lesson", filters={"quiz_id": quiz}, pluck="course"))
+	return courses
+
+
 def get_course_fields():
 	return [
 		"name",
@@ -1025,6 +1192,7 @@ def get_course_fields():
 		"status",
 		"paid_course",
 		"paid_certificate",
+		"course_type",
 		"course_price",
 		"currency",
 		"amount_usd",
@@ -1060,10 +1228,13 @@ def get_course_details(course: str):
 
 	course_details.instructors = get_instructors("LMS Course", course_details.name)
 	course_details.membership = membership
+	course_access = get_course_access(course_details.name)
+	course_details.has_full_access = course_access["has_access"]
+	course_details.access_expires_on = course_access["expires_on"]
 	course_details.rating_count = frappe.db.count("LMS Course Review", {"course": course})
 	course_details.update(get_course_content_stats(course))
 	# course_details.is_instructor = is_instructor(course_details.name)
-	if course_details.paid_course or course_details.paid_certificate:
+	if course_details.paid_course or course_details.paid_certificate or course_details.course_type == "Featured":
 		"""course_details.course_price, course_details.currency = check_multicurrency(
 				course_details.course_price, course_details.currency, None, course_details.amount_usd
 		)"""
@@ -1119,6 +1290,12 @@ def get_course_outline(course: str, progress: bool = False) -> list:
 
 	if not guest_access_allowed():
 		return []
+
+	if not can_modify_course(course) and get_membership(course) and not get_course_access(course)["has_access"]:
+		frappe.throw(
+			_("Your access to this course is not active. Please complete the payment to continue."),
+			frappe.PermissionError,
+		)
 
 	chapters = get_outline_chapter(course)
 	if not chapters:
@@ -1536,6 +1713,9 @@ def get_quiz_with_questions(quiz: str) -> dict:
 
 	if not isinstance(quiz, str):
 		frappe.throw(_("Quiz must be a string."))
+
+	for course in get_quiz_courses(quiz):
+		raise_featured_paywall_if_needed(course)
 
 	if not can_access_quiz(quiz):
 		frappe.logger("lms.security").warning(
@@ -2061,6 +2241,7 @@ def get_paid_course_details(docname: str) -> dict:
 			"name",
 			"paid_course",
 			"paid_certificate",
+			"course_type",
 			"course_price as amount",
 			"currency",
 			"amount_usd",
@@ -2068,7 +2249,7 @@ def get_paid_course_details(docname: str) -> dict:
 		as_dict=True,
 	)
 
-	if not details.paid_course and not details.paid_certificate:
+	if not details.paid_course and not details.paid_certificate and details.course_type != "Featured":
 		raise frappe.throw(_("This course is free."))
 
 	return details

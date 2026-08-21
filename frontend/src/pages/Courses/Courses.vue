@@ -61,6 +61,27 @@
 				@update:modelValue="updateCourses()"
 				class="w-full sm:w-auto"
 			/>
+			<div
+				class="flex w-full items-center gap-1 rounded-[10px] border border-[#DDE5ED] bg-white p-1 sm:w-auto"
+			>
+				<button
+					v-for="option in courseTypeOptions"
+					:key="option.value"
+					type="button"
+					class="rounded-[8px] px-3 py-1.5 text-sm font-semibold transition-colors duration-150"
+					:class="
+						courseType === option.value
+							? 'bg-[#132D63] text-white shadow-[0_2px_6px_rgba(19,45,99,0.25)]'
+							: 'text-[#57708F] hover:bg-[#F0F4F9] hover:text-[#132D63]'
+					"
+					@click="
+						courseType = courseType === option.value ? null : option.value;
+						updateCourses()
+					"
+				>
+					{{ option.label }}
+				</button>
+			</div>
 		</template>
 
 		<template #card="{ row }">
@@ -107,11 +128,18 @@ const user = inject('$user')
 const start = ref(0)
 const currentCategory = ref(null)
 const title = ref('')
+const courseType = ref(null)
 const filters = ref({})
 const { brand } = sessionStore()
 const router = useRouter()
 const showCourseModal = ref(false)
 const showCourseImportModal = ref(false)
+
+const courseTypeOptions = computed(() => [
+	{ label: __('Free'), value: 'Free' },
+	{ label: __('Paid'), value: 'Paid' },
+	{ label: __('Featured'), value: 'Featured' },
+])
 
 onMounted(() => {
 	setFiltersFromQuery()
@@ -122,6 +150,7 @@ const setFiltersFromQuery = () => {
 	let queries = new URLSearchParams(location.search)
 	title.value = queries.get('title') || ''
 	currentCategory.value = queries.get('category') || null
+	courseType.value = queries.get('type') || null
 	if (queries.get('newCourse') == '1') {
 		showCourseModal.value = true
 	}
@@ -204,8 +233,17 @@ const updateCourses = () => {
 const updateFilters = () => {
 	updateCategoryFilter()
 	updateTitleFilter()
+	updateCourseTypeFilter()
 	filters.value['published'] = 1
 	setQueryParams()
+}
+
+const updateCourseTypeFilter = () => {
+	if (courseType.value) {
+		filters.value['course_type'] = courseType.value
+	} else {
+		delete filters.value['course_type']
+	}
 }
 
 const updateCategoryFilter = () => {
@@ -229,6 +267,7 @@ const setQueryParams = () => {
 	let filterKeys = {
 		title: title.value,
 		category: currentCategory.value,
+		type: courseType.value,
 	}
 
 	Object.keys(filterKeys).forEach((key) => {

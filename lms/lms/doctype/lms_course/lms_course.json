@@ -31,10 +31,11 @@
   "section_break_gglp",
   "chapters",
   "related_courses",
-  "pricing_tab",
-  "pricing_section",
-  "paid_course",
-  "paid_certificate",
+"pricing_tab",
+   "pricing_section",
+   "course_type",
+   "paid_course",
+   "paid_certificate",
   "column_break_acoj",
   "enable_certification",
   "section_break_vqbh",
@@ -163,6 +164,16 @@
   {
    "fieldname": "pricing_section",
    "fieldtype": "Section Break"
+  },
+  {
+   "default": "Free",
+   "description": "Free: full access to enrolled students. Paid: access requires payment before enrollment. Featured: lessons and chapters open for free to enrolled students, but quizzes, assignments and certification require the upgrade payment.",
+   "fieldname": "course_type",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Course Type",
+   "options": "Free\nPaid\nFeatured"
   },
   {
    "fieldname": "currency",

@@ -9,8 +9,8 @@
 		width="lg"
 	>
 		<Button
-			:label="__('Back to Home')"
-			@click="router.push({ name: 'Home' })"
+			:label="__('Back to Courses')"
+			@click="router.push({ name: 'Courses' })"
 		/>
 	</EmptyStateLayout>
 </template>

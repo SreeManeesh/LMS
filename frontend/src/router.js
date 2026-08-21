@@ -8,6 +8,28 @@ import { getLmsBasePath } from './utils/basePath'
 // Run the fresh-site-admin persona check at most once per app load.
 let personaChecked = false
 
+// Modules reserved for the admin persona (moderators, instructors, evaluators,
+// system managers). Students are redirected to Courses if they land here.
+const STUDENT_DENIED = new Set([
+	'Certifications',
+	'CertifiedParticipants',
+	'Quizzes',
+	'QuizForm',
+	'QuizSubmissionList',
+	'QuizSubmission',
+	'Assignments',
+	'AssignmentSubmissionList',
+	'ProgrammingExercises',
+	'ProgrammingExerciseSubmissions',
+	'ProgrammingExerciseSubmission',
+	'JobForm',
+	'PersonaForm',
+	'DataImportList',
+	'NewDataImport',
+	'DataImport',
+	'Settings',
+])
+
 async function shouldCapturePersona() {
 	const captured = await call('frappe.client.get_single_value', {
 		doctype: 'LMS Settings',
@@ -26,8 +48,7 @@ async function shouldCapturePersona() {
 const routes = [
 	{
 		path: '/',
-		name: 'Home',
-		component: () => import('@/pages/Home/Home.vue'),
+		redirect: { name: 'Courses' },
 	},
 	{
 		path: '/courses',
@@ -78,11 +99,6 @@ const routes = [
 		name: 'Billing',
 		component: () => import('@/pages/Billing.vue'),
 		props: true,
-	},
-	{
-		path: '/statistics',
-		name: 'Statistics',
-		component: () => import('@/pages/Statistics.vue'),
 	},
 	{
 		path: '/user/:username',
@@ -192,9 +208,9 @@ const routes = [
 		component: () => import('@/pages/Schedule.vue'),
 	},
 	{
-		path: '/user-guide',
-		name: 'UserGuide',
-		component: () => import('@/pages/UserGuide.vue'),
+		path: '/settings',
+		name: 'Settings',
+		component: () => import('@/components/Settings/Settings.vue'),
 	},
 	{
 		path: '/assignment-submission/:assignmentID/:submissionName',
@@ -279,13 +295,17 @@ router.beforeEach(async (to, from, next) => {
 	}
 
 	if (!isLoggedIn) {
-		if (to.name == 'Home') router.push({ name: 'Courses' })
-
 		await settings.promise
 		if (!settings.data.allow_guest_access) {
 			window.location.href = '/login'
 			return
 		}
+	}
+
+	// Students only see their modules; anything in STUDENT_DENIED bounces back
+	// to Courses rather than rendering a shell with no way in.
+	if (isLoggedIn && userResource.data?.is_student && STUDENT_DENIED.has(to.name)) {
+		return next({ name: 'Courses' })
 	}
 
 	if (

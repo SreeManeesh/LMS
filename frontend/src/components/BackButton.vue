@@ -18,7 +18,7 @@ function goBack() {
 	if (router.options.history.state.back) {
 		router.back()
 	} else {
-		router.push({ name: 'Home' })
+		router.push({ name: 'Courses' })
 	}
 }
 </script>

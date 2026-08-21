@@ -30,6 +30,27 @@
 						></span>
 						{{ __('Assignment') }}
 					</span>
+					<span class="flex items-center gap-1.5">
+						<span
+							class="size-2.5 rounded-full"
+							style="background: var(--ink-cyan-7)"
+						></span>
+						{{ __('Batch') }}
+					</span>
+					<span class="flex items-center gap-1.5">
+						<span
+							class="size-2.5 rounded-full"
+							style="background: var(--ink-blue-7)"
+						></span>
+						{{ __('Lesson / Chapter') }}
+					</span>
+					<span class="flex items-center gap-1.5">
+						<span
+							class="size-2.5 rounded-full"
+							style="background: var(--ink-amber-7)"
+						></span>
+						{{ __('Upcoming course') }}
+					</span>
 				</div>
 			</header>
 			<div
@@ -44,9 +65,10 @@
 			>
 				<Calendar
 					:config="calendarConfig"
-					:events="calendarEvents"
-					@click="openEvent"
-					:onCellClick="openScheduleModal"
+					:events="allCalendarEvents"
+					:onCellClick="isAdmin ? openScheduleModal : null"
+					@update="updateScheduled"
+					@delete="deleteScheduled"
 				>
 					<template #header="{ currentMonthYear, decrement, increment }">
 						<div class="flex items-center justify-between p-3">
@@ -71,60 +93,68 @@
 							</div>
 						</div>
 					</template>
+					<template #event-popover-content="{ calendarEvent, close }">
+						<div class="w-64 space-y-2 p-2.5 text-sm">
+							<div>
+								<div class="mb-0.5 font-medium text-ink-gray-9">
+									{{ calendarEvent.title }}
+								</div>
+								<div
+									v-if="calendarEvent.course"
+									class="mb-1 text-xs text-ink-gray-6"
+								>
+									{{ calendarEvent.course }}
+								</div>
+								<div class="flex items-center gap-2 text-xs text-ink-gray-7">
+									<span
+										class="lucide-calendar-days size-3.5 text-ink-gray-5"
+									/>
+									{{ popoverDateLabel(calendarEvent) }}
+								</div>
+							</div>
+<div
+							class="flex items-center justify-between gap-2 border-t border-outline-gray-1 pt-2"
+						>
+							<Button
+								v-if="
+									isAdmin &&
+									['quiz', 'assignment'].includes(calendarEvent.kind)
+								"
+								variant="outline"
+									theme="red"
+									size="sm"
+									:label="__('Remove Schedule')"
+									@click="clearSchedule(calendarEvent, close)"
+								/>
+								<router-link
+									:to="eventRoute(calendarEvent)"
+									@click="close"
+								>
+									<Button
+										variant="solid"
+										size="sm"
+										:label="__('Open')"
+									/>
+								</router-link>
+							</div>
+						</div>
+					</template>
 				</Calendar>
 			</div>
 			<p
-				v-if="!loading && !calendarEvents.length"
+				v-if="!loading && !allCalendarEvents.length"
 				class="mt-3 text-center text-sm text-ink-gray-6"
 			>
 				{{
-					__(
-						'Nothing scheduled yet. Click any day on the calendar to schedule a quiz or assignment.'
-					)
+					isAdmin
+						? __(
+								'Nothing scheduled yet. Click any day on the calendar to schedule a quiz or assignment.'
+							)
+						: __('No quizzes or assignments scheduled for you yet.')
 				}}
 			</p>
 		</div>
 	</div>
-
-	<Dialog v-model:open="showEventModal" size="sm">
-		<template #body>
-			<div class="p-5 text-base">
-				<div class="mb-4">
-					<Badge v-if="currentEvent?.kind == 'quiz'" theme="violet">
-						{{ __('Quiz') }}
-					</Badge>
-					<Badge v-else theme="orange">
-						{{ __('Assignment') }}
-					</Badge>
-				</div>
-				<div class="text-lg-semibold text-ink-gray-9 mb-1">
-					{{ currentEvent?.title }}
-				</div>
-				<div
-					v-if="currentEvent?.course"
-					class="mb-4 text-sm text-ink-gray-6"
-				>
-					{{ currentEvent.course }}
-				</div>
-				<div class="flex items-center gap-2 text-sm text-ink-gray-7">
-					<span class="lucide-calendar-days size-4 text-ink-gray-5" />
-					{{ eventLabel }}
-				</div>
-			</div>
-		</template>
-		<template #actions>
-			<Button
-				variant="outline"
-				theme="red"
-				:label="__('Remove Schedule')"
-				@click="removeSchedule"
-			/>
-			<div class="flex-1"></div>
-			<router-link :to="eventRoute">
-				<Button variant="solid" :label="__('Open')" />
-			</router-link>
-		</template>
-	</Dialog>
 
 	<Dialog v-model:open="showCreateModal" size="lg">
 		<template #body>
@@ -191,11 +221,11 @@
 </template>
 <script setup>
 import {
-	Badge,
 	Button,
 	Calendar,
 	call,
 	createListResource,
+	createResource,
 	Dialog,
 	FormControl,
 	LoadingIndicator,
@@ -205,16 +235,21 @@ import {
 import { computed, inject, reactive, ref, watch } from 'vue'
 import BackButton from '@/components/BackButton.vue'
 import Link from '@/components/Controls/Link.vue'
-import { useRouter } from 'vue-router'
 import { sessionStore } from '@/stores/session'
 
 const { brand } = sessionStore()
 const user = inject('$user')
 const dayjs = inject('$dayjs')
-const router = useRouter()
-const showEventModal = ref(false)
 const showCreateModal = ref(false)
-const currentEvent = ref(null)
+
+const isAdmin = computed(() => {
+	return (
+		user.data?.is_moderator ||
+		user.data?.is_instructor ||
+		user.data?.is_evaluator ||
+		user.data?.is_system_manager
+	)
+})
 
 const calendarConfig = {
 	defaultMode: 'Month',
@@ -226,6 +261,7 @@ const mapEvent = (d, kind) => {
 	let mapped = Object.assign({}, d)
 	mapped.kind = kind
 	mapped.id = d.name
+	mapped.docName = d.name
 	mapped.fromDate = d.scheduled_date
 	mapped.toDate = d.scheduled_date
 	mapped.fromTime = d.scheduled_time
@@ -233,6 +269,46 @@ const mapEvent = (d, kind) => {
 	mapped.color = kind == 'quiz' ? 'violet' : 'orange'
 	return mapped
 }
+
+const mapBatchEvent = (d) => ({
+	...d,
+	kind: 'batch',
+	id: `batch:${d.name}`,
+	docName: d.name,
+	title: d.title,
+	fromDate: d.start_date,
+	toDate: d.end_date || d.start_date,
+	fromTime: d.start_time || '',
+	toTime: d.end_time || '',
+	color: 'cyan',
+})
+
+const mapTimetableEvent = (d, batchTitles) => ({
+	...d,
+	kind: 'session',
+	id: `tt:${d.name}`,
+	docName: d.name,
+	title: d.title,
+	fromDate: d.date,
+	toDate: d.date,
+	fromTime: d.start_time || '',
+	toTime: d.end_time || '',
+	color: 'blue',
+	course: batchTitles[d.batch] || d.batch,
+})
+
+const mapCourseEvent = (d) => ({
+	...d,
+	kind: 'course',
+	id: `course:${d.name}`,
+	docName: d.name,
+	title: d.title,
+	fromDate: d.published_on,
+	toDate: d.published_on,
+	fromTime: '',
+	toTime: '',
+	color: 'amber',
+})
 
 const quizzes = createListResource({
 	doctype: 'LMS Quiz',
@@ -262,62 +338,180 @@ const assignments = createListResource({
 	},
 })
 
+const scheduleExtra = createResource({
+	url: 'lms.lms.api.get_schedule_calendar_events',
+	auto: true,
+	cache: ['schedule_extra'],
+})
+
 const loading = computed(
-	() => quizzes.loading && !quizzes.data && assignments.loading && !assignments.data
+	() =>
+		((quizzes.loading && !quizzes.data) || (assignments.loading && !assignments.data) || scheduleExtra.loading) &&
+		!quizzes.data &&
+		!assignments.data &&
+		!scheduleExtra.data
 )
 
-const calendarEvents = computed(() => [
-	...(quizzes.data || []),
-	...(assignments.data || []),
-])
+const enrolledCourses = createResource({
+	url: 'frappe.client.get_list',
+	makeParams: () => ({
+		doctype: 'LMS Enrollment',
+		fields: ['course'],
+		filters: {
+			member: user.data?.name,
+		},
+		limit_page_length: 0,
+	}),
+	auto: false,
+})
 
-const openEvent = ({ calendarEvent }) => {
-	currentEvent.value = calendarEvent
-	showEventModal.value = true
+watch(
+	() => user.data,
+	(data) => {
+		if (data && !isAdmin.value) {
+			enrolledCourses.submit()
+		}
+	},
+	{ immediate: true }
+)
+
+const calendarEvents = computed(() => {
+	const events = [...(quizzes.data || []), ...(assignments.data || [])]
+	if (isAdmin.value) return events
+	const enrolled = new Set(
+		(enrolledCourses.data || []).map((e) => e.course)
+	)
+	return events.filter((e) => enrolled.has(e.course))
+})
+
+const batchCalendarEvents = computed(() => {
+	const data = scheduleExtra.data?.batches || []
+	return data.map(mapBatchEvent)
+})
+
+const timetableCalendarEvents = computed(() => {
+	const batchTitles = Object.fromEntries(
+		(scheduleExtra.data?.batches || []).map((b) => [b.name, b.title])
+	)
+	return (scheduleExtra.data?.timetable || []).map((d) =>
+		mapTimetableEvent(d, batchTitles)
+	)
+})
+
+const courseCalendarEvents = computed(() => {
+	return (scheduleExtra.data?.upcoming_courses || []).map(mapCourseEvent)
+})
+
+const allCalendarEvents = computed(() => {
+	return [
+		...calendarEvents.value,
+		...batchCalendarEvents.value,
+		...timetableCalendarEvents.value,
+		...courseCalendarEvents.value,
+	]
+})
+
+const popoverDateLabel = (event) => {
+	const date = dayjs(event.scheduled_date || event.fromDate).format(
+		'ddd, MMM D, YYYY'
+	)
+	const time = event.scheduled_time || event.fromTime
+	return time
+		? `${date} · ${dayjs(time, 'HH:mm:ss').format('h:mm A')}`
+		: date
 }
 
-const eventLabel = computed(() => {
-	const event = currentEvent.value
-	if (!event) return ''
-	const date = dayjs(event.scheduled_date).format('ddd, MMM D, YYYY')
-	if (event.scheduled_time) {
-		const time = dayjs(event.scheduled_time, 'HH:mm:ss').format('h:mm A')
-		return `${date} · ${time}`
-	}
-	return date
-})
-
-const eventRoute = computed(() => {
-	const event = currentEvent.value
-	if (!event) return {}
+const eventRoute = (event) => {
 	if (event.kind == 'quiz') {
-		return {
-			name: 'QuizForm',
-			params: { quizID: event.name },
+		return isAdmin.value
+			? {
+					name: 'QuizForm',
+					params: { quizID: event.id },
+				}
+			: {
+					name: 'QuizPage',
+					params: { quizID: event.id },
+				}
+	}
+	if (event.kind == 'assignment') {
+		if (isAdmin.value) {
+			return {
+				name: 'Assignments',
+				query: { assignmentID: event.id },
+			}
 		}
+		return event.course
+			? { name: 'CourseDetail', params: { courseName: event.course } }
+			: { name: 'Courses' }
 	}
-	return {
-		name: 'Assignments',
-		query: { assignmentID: event.name },
+	if (event.kind == 'batch' || event.kind == 'session') {
+		const batchName =
+			event.kind == 'batch' ? event.docName : event.course
+		return { name: 'BatchDetail', params: { batchName } }
 	}
-})
+	if (event.kind == 'course') {
+		return { name: 'CourseDetail', params: { courseName: event.docName } }
+	}
+	return event.course
+		? { name: 'CourseDetail', params: { courseName: event.course } }
+		: { name: 'Courses' }
+}
 
-const removeSchedule = () => {
-	const event = currentEvent.value
+const reloadSchedules = () => {
+	quizzes.reload()
+	assignments.reload()
+	scheduleExtra.reload()
+}
+
+const clearSchedule = (event, close) => {
+	if (!isAdmin.value) return
 	const doctype = event.kind == 'quiz' ? 'LMS Quiz' : 'LMS Assignment'
 	call('frappe.client.set_value', {
 		doctype,
-		name: event.name,
+		name: event.id,
 		fieldname: {
 			scheduled_date: null,
 			scheduled_time: null,
 		},
 	}).then(() => {
 		toast.success(__('Schedule removed'))
-		showEventModal.value = false
-		quizzes.reload()
-		assignments.reload()
+		close?.()
+		reloadSchedules()
 	})
+}
+
+const updateScheduled = (event) => {
+	if (!isAdmin.value || !event?.id) return
+	// The built-in edit modal rebuilds the event object and drops extra fields
+	// (kind/course), so the doctype is resolved from our own lists by doc name.
+	const match = [...(quizzes.data || []), ...(assignments.data || [])].find(
+		(e) => e.id === event.id
+	)
+	const doctype =
+		match?.kind == 'quiz'
+			? 'LMS Quiz'
+			: match?.kind == 'assignment'
+				? 'LMS Assignment'
+				: null
+	if (!doctype) return
+	call('frappe.client.set_value', {
+		doctype,
+		name: event.id,
+		fieldname: {
+			scheduled_date: event.fromDate || match.scheduled_date || null,
+			scheduled_time: event.fromTime || match.scheduled_time || null,
+		},
+	}).then(() => {
+		toast.success(__('Schedule updated'))
+		reloadSchedules()
+	})
+}
+
+const deleteScheduled = (eventID) => {
+	const event = [...(quizzes.data || []), ...(assignments.data || [])].find(
+		(e) => e.id === eventID
+	)
+	if (event) clearSchedule(event)
 }
 
 const kindOptions = computed(() => {
@@ -337,6 +531,7 @@ const newItem = reactive({
 })
 
 const openScheduleModal = ({ date }) => {
+	if (!isAdmin.value) return
 	const iso =
 		typeof date === 'string' ? date : dayjs(date).format('YYYY-MM-DD')
 	newItem.kind = 'quiz'
@@ -349,6 +544,7 @@ const openScheduleModal = ({ date }) => {
 }
 
 const createScheduled = () => {
+	if (!isAdmin.value) return
 	const title = newItem.title.trim()
 	if (!title) {
 		toast.error(__('Title is required'))
@@ -405,8 +601,8 @@ const createScheduled = () => {
 watch(
 	() => user.data,
 	(data) => {
-		if (data && !data.is_moderator && !data.is_instructor && !data.is_evaluator) {
-			router.push({ name: 'Courses' })
+		if (data && !isAdmin.value) {
+			enrolledCourses.submit()
 		}
 	},
 	{ immediate: true }

@@ -7,16 +7,25 @@ from frappe.desk.doctype.notification_log.notification_log import make_notificat
 from frappe.model.document import Document
 from frappe.utils import validate_url
 
-from lms.lms.utils import PRIVILEGED_ROLES, get_lms_route
+from lms.lms.utils import PRIVILEGED_ROLES, get_lms_route, raise_featured_paywall_if_needed
 
 
 class LMSAssignmentSubmission(Document):
 	def validate(self):
 		self.enforce_member_ownership()
+		self.enforce_featured_paywall()
 		self.enforce_grading_permission()
 		self.validate_duplicates()
 		self.validate_url()
 		self.validate_status()
+
+	def enforce_featured_paywall(self):
+		"""Featured courses: enrolled students may not submit assignments until the
+		upgrade payment is recorded."""
+		if PRIVILEGED_ROLES & set(frappe.get_roles()):
+			return
+		course = self.course or frappe.db.get_value("LMS Assignment", self.assignment, "course")
+		raise_featured_paywall_if_needed(course)
 
 	def enforce_grading_permission(self):
 		"""Only evaluators/instructors may set the grading fields.

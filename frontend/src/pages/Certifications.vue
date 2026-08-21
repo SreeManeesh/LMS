@@ -11,8 +11,8 @@
 				</router-link>
 			</div>
 
-			<!-- Admin: certificate generator -->
-			<div v-if="isAdmin" class="mt-6">
+			<!-- Certificate generator -->
+			<div class="mt-6">
 				<header class="flex flex-wrap items-end justify-between gap-3">
 					<div>
 						<h1 class="text-3xl font-bold leading-tight text-ink-gray-9">
@@ -230,7 +230,7 @@
 			</div>
 
 			<!-- Student view -->
-			<div v-else class="mt-6">
+			<div class="mt-6">
 				<h1 class="text-3xl font-bold leading-tight text-ink-gray-9">
 					{{ __('Certifications') }}
 				</h1>

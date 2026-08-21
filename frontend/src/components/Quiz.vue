@@ -5,6 +5,43 @@
 	>
 		<LoadingIndicator class="size-4 text-ink-gray-5" />
 	</div>
+	<div
+		v-else-if="quiz.error"
+		class="mx-auto max-w-xl rounded-xl border border-[#DDE5ED] bg-white p-8 text-center"
+	>
+		<div
+			class="mx-auto flex size-12 items-center justify-center rounded-full bg-[#E0F6FB]"
+		>
+			<span class="lucide-lock size-6 text-[#0081A7]" />
+		</div>
+		<h2
+			class="mt-4 text-xl font-bold text-[#102B5C] [font-family:'Manrope',sans-serif]"
+		>
+			{{ __('This quiz is behind the Featured course upgrade') }}
+		</h2>
+		<p class="mt-3 text-[15px] leading-[1.7] text-[#57708F]">
+			{{
+				__(
+					'Lessons in this course are free to watch, but attempting quizzes requires the one-time upgrade payment.'
+				)
+			}}
+		</p>
+		<div class="mt-6 flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+			<router-link
+				v-if="paywallCourse"
+				:to="{
+					name: 'Billing',
+					params: { type: 'course', name: paywallCourse },
+				}"
+				class="inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#132D63] px-6 py-2.5 text-base font-bold text-white shadow-[0_4px_12px_rgba(19,45,99,0.18)] transition-colors duration-200 hover:bg-[#0B214D]"
+			>
+				{{ __('Upgrade Now') }}
+			</router-link>
+			<Button v-if="inVideo" @click="props.backToVideo()">
+				{{ __('Resume Video') }}
+			</Button>
+		</div>
+	</div>
 	<div v-else-if="quiz.data">
 		<div
 			class="bg-surface-blue-2 text-ink-blue-6 space-y-2 p-3 mb-4 rounded-lg leading-5"
@@ -559,6 +596,7 @@ const handleBeforeUnload = (event) => {
 // question as the learner advanced — pulling them all up front lets the
 // activeQuestion watcher read from a local map instead of round-tripping.
 const questionsByName = ref({})
+const paywallCourse = ref(null)
 const quiz = createResource({
 	url: 'lms.lms.utils.get_quiz_with_questions',
 	makeParams() {
@@ -578,6 +616,15 @@ const quiz = createResource({
 	onSuccess() {
 		populateQuestions()
 		setupTimer()
+	},
+	onError() {
+		call('frappe.client.get_value', {
+			doctype: 'LMS Quiz',
+			filters: { name: props.quizName },
+			fieldname: ['course'],
+		}).then((data) => {
+			paywallCourse.value = data?.course || null
+		})
 	},
 })
 

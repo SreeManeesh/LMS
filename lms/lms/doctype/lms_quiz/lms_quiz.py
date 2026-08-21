@@ -49,6 +49,9 @@ class LMSQuiz(Document):
 		if not self.shuffle_questions and self.limit_questions_to:
 			self.limit_questions_to = 0
 
+		if not self.questions:
+			return
+
 		if self.limit_questions_to and cint(self.limit_questions_to) >= len(self.questions):
 			frappe.throw(_("Limit cannot be greater than or equal to the number of questions in the quiz."))
 
@@ -163,6 +166,10 @@ def submit_quiz(quiz: str, results: str | None = None):
 		frappe.throw(_("Invalid quiz."), frappe.ValidationError)
 
 	from lms.lms.permissions import can_access_quiz
+	from lms.lms.utils import get_quiz_courses, raise_featured_paywall_if_needed
+
+	for course in get_quiz_courses(quiz):
+		raise_featured_paywall_if_needed(course)
 
 	if not can_access_quiz(quiz):
 		frappe.throw(_("You are not authorized to submit this quiz."), frappe.PermissionError)

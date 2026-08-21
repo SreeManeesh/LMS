@@ -76,29 +76,17 @@ import {
 import ListPage from '@/components/Layouts/ListPage.vue'
 import BackButton from '@/components/BackButton.vue'
 import { useRouter } from 'vue-router'
-import { computed, inject, onMounted, ref, watch } from 'vue'
+import { computed, inject, ref, watch } from 'vue'
 
 import { sessionStore } from '@/stores/session'
-import { useTelemetry } from 'frappe-ui/frappe'
 
 const { brand } = sessionStore()
-const { capture } = useTelemetry()
 const user = inject('$user')
 const dayjs = inject('$dayjs')
 const router = useRouter()
 const search = ref('')
 const readOnlyMode = window.read_only_mode
 const quizFilters = ref({})
-
-onMounted(() => {
-	if (
-		!user.data?.is_moderator &&
-		!user.data?.is_instructor &&
-		!user.data?.is_evaluator
-	) {
-		router.push({ name: 'Courses' })
-	}
-})
 
 watch(search, () => {
 	quizFilters.value['title'] = ['like', `%${search.value}%`]
@@ -172,25 +160,12 @@ const totalQuizzes = createResource({
 })
 
 const createQuiz = () => {
-	quizzes.insert.submit(
-		{
-			title: __('Untitled Quiz'),
+	router.push({
+		name: 'QuizForm',
+		params: {
+			quizID: 'new',
 		},
-		{
-			onSuccess(data) {
-				capture('quiz_created')
-				router.push({
-					name: 'QuizForm',
-					params: {
-						quizID: data.name,
-					},
-				})
-			},
-			onError(error) {
-				toast.error(__('Error creating quiz: {0}').format(error.message))
-			},
-		}
-	)
+	})
 }
 
 const deleteQuiz = (selections, unselectAll) => {

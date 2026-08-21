@@ -1,0 +1,7 @@
+yarn run v1.22.22
+(node:17948) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+$ vite
+Local frappe-ui not found, falling back to npm package: Cannot find module 'C:\Users\konag\OneDrive\Desktop\lms-develop\frappe-ui\vite' imported from C:\Users\konag\OneDrive\Desktop\lms-develop\frontend\vite.config.js.timestamp-1787163101343-b59786f7cb9928.mjs
+error Command failed with exit code 4294967295.
+info Visit https://yarnpkg.com/en/docs/cli/run for documentation about this command.

@@ -132,10 +132,7 @@
 			</nav>
 		</div>
 
-		<!-- Mounted here as well as in the desk sidebar's UserDropdown: only one
-		     layout is alive at a time, so this never double-mounts. -->
-		<SettingsModal v-if="isModerator" v-model="settingsStore.isSettingsOpen" />
-	</div>
+		</div>
 </template>
 <script setup>
 import { skipToContent } from '@/utils/a11y'
@@ -148,7 +145,6 @@ import { usersStore } from '@/stores/user'
 import * as icons from 'lucide-vue-next'
 import { toggleNotifications } from '@/stores/notifications'
 import BottomSheet from '@/components/BottomSheet.vue'
-import SettingsModal from '@/components/Settings/Settings.vue'
 import {
 	buildMenuSections,
 	hasMoreTab,
@@ -159,8 +155,7 @@ import {
 
 const { logout, user } = sessionStore()
 let { isLoggedIn } = sessionStore()
-const settingsStore = useSettings()
-const { sidebarSettings, loadSidebarSettings } = settingsStore
+const { sidebarSettings, loadSidebarSettings } = useSettings()
 const router = useRouter()
 let { userResource } = usersStore()
 const sidebarLinks = ref([])
@@ -234,20 +229,8 @@ const updateSidebarLinks = () => {
 		const data = sidebarSettings.data
 		if (!data) return
 		filterLinksToShow(data)
-		if (isModerator.value || isInstructor.value) {
-			addQuizzes()
-			addAssignments()
-		}
 		addOtherLinks()
 	})
-}
-
-const addQuizzes = () => {
-	addLink('Quizzes', 'CircleHelp', 'Quizzes')
-}
-
-const addAssignments = () => {
-	addLink('Assignments', 'Pencil', 'Assignments')
 }
 
 watch(
@@ -273,7 +256,7 @@ const handleClick = (tab) => {
 	if (tab.label == 'Notifications') {
 		toggleNotifications()
 	} else if (tab.label == 'Settings') {
-		settingsStore.isSettingsOpen = true
+		router.push({ name: 'Settings' })
 	} else if (tab.label == 'Log in') window.location.href = '/login'
 	else if (tab.label == 'Log out')
 		logout.submit().then(() => {

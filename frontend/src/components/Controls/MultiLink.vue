@@ -133,7 +133,6 @@ const props = withDefaults(
 const value = defineModel<string[]>({ default: () => [] })
 
 const popoverOpen = ref<boolean>(false)
-let loaded = false
 
 const triggerBaseClasses =
 	'relative inline-flex items-center gap-2 text-left text-ink-gray-7 outline-none transition-[background-color,border-color,box-shadow] duration-150'
@@ -155,6 +154,7 @@ function buildParams(txt: string) {
 		txt,
 		doctype: props.doctype,
 		filters: JSON.stringify(props.filters),
+		page_length: 50,
 		...props.searchParams,
 	}
 }
@@ -177,13 +177,14 @@ const options = createResource({
 }) as Resource<SelectOption[] | null>
 
 function reload(txt: string = '') {
-	loaded = true
 	options.update({ params: buildParams(txt) })
 	options.reload()
 }
 
 function onOpen(open: boolean) {
-	if (open && !loaded) reload()
+	// Always refresh on open so records created since the last fetch show up
+	// without a page reload.
+	if (open) reload()
 }
 
 const onQuery = useDebounceFn((txt: string) => reload(txt || ''), 300)

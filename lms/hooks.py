@@ -207,7 +207,6 @@ website_redirects = [
 		"target": f"/{get_lms_path()}/job-openings",
 		"match_with_query_string": True,
 	},
-	{"source": "/statistics", "target": f"/{get_lms_path()}/statistics"},
 	{"source": "_lms", "target": f"/{get_lms_path()}"},
 ]
 

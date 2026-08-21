@@ -109,6 +109,13 @@
    "options": "LMS Payment"
   },
   {
+   "default": "0",
+   "description": "Grants paid-course access regardless of payment status (set by administrators).",
+   "fieldname": "admin_unlocked",
+   "fieldtype": "Check",
+   "label": "Admin Unlocked"
+  },
+  {
    "fieldname": "certification_section",
    "fieldtype": "Section Break",
    "label": "Certification"

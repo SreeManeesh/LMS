@@ -15,10 +15,8 @@ const link = (label: string, icon = 'Circle'): NavLink => ({ label, icon })
 // plus the moderator extras and session actions that addOtherLinks()/
 // addQuizzes() append to the separate `otherLinks` array.
 const sidebarLinks = [
-	link('LMS'),
 	link('Courses'),
 	link('Batches'),
-	link('Statistics'),
 	link('Certifications'),
 ]
 const otherLinks = [
@@ -42,7 +40,6 @@ describe('pickPrimaryTabs', () => {
 	it('picks the curated primaries out of the admin-configured links', () => {
 		const tabs = pickPrimaryTabs(sidebarLinks, true)
 		expect(tabs.map((t) => t.label)).toEqual([
-			'LMS',
 			'Courses',
 			'Certifications',
 			'Profile',
@@ -55,11 +52,11 @@ describe('pickPrimaryTabs', () => {
 		)
 		expect(
 			pickPrimaryTabs(withoutCertifications, true).map((t) => t.label)
-		).toEqual(['LMS', 'Courses', 'Profile'])
+		).toEqual(['Courses', 'Profile'])
 	})
 
 	it('never exceeds four tabs, leaving room for More', () => {
-		expect(pickPrimaryTabs(sidebarLinks, true)).toHaveLength(4)
+		expect(pickPrimaryTabs(sidebarLinks, true)).toHaveLength(3)
 	})
 
 	it('falls back to Profile alone when the links have not loaded yet', () => {
@@ -68,7 +65,7 @@ describe('pickPrimaryTabs', () => {
 })
 
 describe('pickPrimaryTabs for a signed-out visitor', () => {
-	const guestLabels = ['Courses', 'Batches', 'Statistics', 'Log in']
+	const guestLabels = ['Courses', 'Batches', 'Log in']
 
 	it('shows the whole bar before any sidebar link has loaded', () => {
 		// Regression: the guest bar used to be matched out of `sidebarLinks`,
@@ -87,10 +84,9 @@ describe('pickPrimaryTabs for a signed-out visitor', () => {
 	it('hides a destination the admin has switched off', () => {
 		// Greptile P1 on #2630: the guest bar was hardcoded, so a visitor could
 		// see and open Batches after LMS Settings had turned it off.
-		const visibility = { courses: 1, batches: 0, statistics: 1 }
+		const visibility = { courses: 1, batches: 0 }
 		expect(pickPrimaryTabs([], false, visibility).map((t) => t.label)).toEqual([
 			'Courses',
-			'Statistics',
 			'Log in',
 		])
 	})
@@ -107,7 +103,7 @@ describe('pickPrimaryTabs for a signed-out visitor', () => {
 
 	it('keeps a tab the settings say nothing about', () => {
 		// Log in has no flag either way, and an object with no keys is still a
-		// settled answer about the seven items it does not mention.
+		// settled answer about the items it does not mention.
 		expect(pickPrimaryTabs([], false, {}).map((t) => t.label)).toEqual(
 			guestLabels
 		)
@@ -138,11 +134,11 @@ describe('pickPrimaryTabs for a signed-out visitor', () => {
 		// `lms_settings.get(item)` hands back an int, but the resource has been
 		// seen carrying strings; both mean the same thing.
 		expect(
-			pickPrimaryTabs([], false, { statistics: '0' }).map((t) => t.label)
-		).not.toContain('Statistics')
+			pickPrimaryTabs([], false, { courses: '0' }).map((t) => t.label)
+		).not.toContain('Courses')
 		expect(
-			pickPrimaryTabs([], false, { statistics: '1' }).map((t) => t.label)
-		).toContain('Statistics')
+			pickPrimaryTabs([], false, { courses: '1' }).map((t) => t.label)
+		).toContain('Courses')
 	})
 
 	it('gives every tab an icon, and a route unless it leaves the SPA', () => {
@@ -151,7 +147,6 @@ describe('pickPrimaryTabs for a signed-out visitor', () => {
 		expect(tabs.filter((t) => t.to).map((t) => t.to)).toEqual([
 			'Courses',
 			'Batches',
-			'Statistics',
 		])
 	})
 })
@@ -170,6 +165,7 @@ describe('sectionFor', () => {
 	it('files course content under LEARN wherever it came from', () => {
 		expect(sectionFor('Quizzes')).toBe('LEARN')
 		expect(sectionFor('Assignments')).toBe('LEARN')
+		expect(sectionFor('Batches')).toBe('LEARN')
 	})
 
 	it('files session actions under ACCOUNT', () => {
@@ -184,7 +180,7 @@ describe('sectionFor', () => {
 })
 
 describe('buildMenuSections', () => {
-	const primaryLabels = ['LMS', 'Courses', 'Certifications', 'Profile']
+	const primaryLabels = ['Courses', 'Certifications', 'Profile']
 	const build = (search = '') =>
 		buildMenuSections(sidebarLinks, otherLinks, primaryLabels, search)
 
@@ -223,14 +219,13 @@ describe('buildMenuSections', () => {
 
 	it('leaves out anything already on the bottom bar', () => {
 		const all = build().flatMap((s) => s.items.map((i) => i.label))
-		expect(all).not.toContain('LMS')
 		expect(all).not.toContain('Courses')
 		expect(all).not.toContain('Certifications')
 		expect(all).not.toContain('Profile')
 	})
 
-	it('orders sections LEARN, DISCOVER, then ACCOUNT', () => {
-		expect(sectionTitles(build())).toEqual(['LEARN', 'DISCOVER', 'ACCOUNT'])
+	it('orders sections LEARN, then ACCOUNT', () => {
+		expect(sectionTitles(build())).toEqual(['LEARN', 'ACCOUNT'])
 	})
 
 	it('drops sections the search has emptied', () => {

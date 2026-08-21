@@ -107,15 +107,31 @@
 												class="!mx-0 !me-4"
 											/>
 										</template>
-										<div v-if="column.key == 'creation'">
-											{{ dayjs(row[column.key]).format('DD MMM YYYY') }}
-										</div>
-										<div
-											v-else-if="column.key == 'progress'"
-											class="text-xs !mx-0 w-10 text-right shrink-0"
-										>
-											{{ Math.ceil(row[column.key]) }}%
-										</div>
+<div v-if="column.key == 'creation'">
+										{{ dayjs(row[column.key]).format('DD MMM YYYY') }}
+									</div>
+									<div
+										v-else-if="column.key == 'admin_unlocked'"
+										class="flex justify-end"
+									>
+										<Button
+											size="sm"
+											variant="subtle"
+											theme="cyan"
+											:label="
+												row.admin_unlocked
+													? __('Unlocked')
+													: __('Unlock')
+											"
+											@click.stop="toggleAccess(row)"
+										/>
+									</div>
+									<div
+										v-else-if="column.key == 'progress'"
+										class="text-xs !mx-0 w-10 text-right shrink-0"
+									>
+										{{ Math.ceil(row[column.key]) }}%
+									</div>
 										<div v-else>
 											{{ row[column.key].toString() }}
 										</div>
@@ -293,6 +309,7 @@
 import {
 	Avatar,
 	Button,
+	call,
 	createListResource,
 	createResource,
 	Dropdown,
@@ -305,6 +322,7 @@ import {
 	ListRow,
 	ListRowItem,
 	Tooltip,
+	toast,
 } from 'frappe-ui'
 import Select from '@/components/Controls/Select.vue'
 import { computed, inject, ref, watch } from 'vue'
@@ -362,6 +380,7 @@ const progressList = createListResource({
 		'member_username',
 		'progress',
 		'creation',
+		'admin_unlocked',
 	],
 	pageLength: 100,
 	auto: true,
@@ -436,8 +455,35 @@ const progressColumns = computed(() => {
 			key: 'creation',
 			align: 'right',
 		},
+		{
+			label: __('Unlock'),
+			key: 'admin_unlocked',
+			align: 'right',
+		},
 	]
 })
+
+const toggleAccess = async (row: Record<string, unknown>) => {
+	try {
+		await call('lms.lms.utils.update_course_access', {
+			course: props.course.data?.name,
+			member: row.member,
+			unlocked: row.admin_unlocked ? 0 : 1,
+		})
+		toast.success(
+			row.admin_unlocked
+				? __('Access revoked for this student')
+				: __('Course unlocked for this student')
+		)
+		progressList.reload()
+	} catch (err: unknown) {
+		const msg =
+			typeof err === 'string'
+				? err
+				: (err as { messages?: string[] })?.messages?.[0] ?? 'Error'
+		toast.warning(__('Could not update access: {0}').format(msg))
+	}
+}
 
 const lessonProgressSortingOptions = [
 	{

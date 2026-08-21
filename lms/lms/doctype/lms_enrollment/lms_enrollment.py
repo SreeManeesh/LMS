@@ -55,7 +55,7 @@ class LMSEnrollment(Document):
 		course_details = frappe.db.get_value(
 			"LMS Course",
 			self.course,
-			["published", "disable_self_learning", "paid_course", "paid_certificate"],
+			["published", "disable_self_learning", "paid_course", "paid_certificate", "course_type"],
 			as_dict=True,
 		)
 
@@ -80,7 +80,8 @@ class LMSEnrollment(Document):
 		if not course_details.published and not is_admin():
 			frappe.throw(_("You cannot enroll in an unpublished course."))
 
-		if course_details.paid_course and not is_admin():
+		requires_payment = course_details.paid_course or course_details.course_type == "Paid"
+		if requires_payment and not is_admin():
 			payment = frappe.db.exists(
 				"LMS Payment",
 				{
@@ -88,6 +89,7 @@ class LMSEnrollment(Document):
 					"payment_for_document": self.course,
 					"member": self.member,
 					"payment_received": True,
+					"payment_for_certificate": False,
 				},
 			)
 

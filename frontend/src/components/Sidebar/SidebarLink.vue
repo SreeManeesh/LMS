@@ -4,7 +4,7 @@
 		:data-notifications-trigger="link.panel === 'notifications' ? '' : null"
 		class="flex w-full h-9 cursor-pointer items-center rounded-lg text-white/80 duration-300 ease-in-out focus:outline-none focus:transition-none focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-white/30"
 		:class="
-			isActive ? 'bg-[#18492E] shadow-sm' : 'hover:bg-white/10'
+			isActive ? 'bg-[#1E3A8A] shadow-sm' : 'hover:bg-white/10'
 		"
 		@click="handleClick"
 	>
@@ -22,7 +22,7 @@
 						<component
 							:is="typeof link.icon === 'string' ? icons[link.icon] : link.icon"
 							class="h-4 w-4 stroke-1.5"
-							:class="isActive ? 'text-[#22C55E]' : 'text-white/70'"
+							:class="isActive ? 'text-[#00A9D6]' : 'text-white/70'"
 						/>
 					</span>
 				</slot>

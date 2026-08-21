@@ -6,9 +6,24 @@
 		>
 			<div class="md:w-2/3 space-y-10 min-w-0">
 				<section class="space-y-4">
-					<h1 class="text-4xl-semibold text-ink-gray-9">
-						{{ course.data.title }}
-					</h1>
+					<div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+						<h1 class="text-4xl-semibold text-ink-gray-9">
+							{{ course.data.title }}
+						</h1>
+						<Badge
+							v-if="course.data.course_type"
+							:theme="
+								course.data.course_type === 'Featured'
+									? 'cyan'
+									: course.data.course_type === 'Paid'
+										? 'blue'
+										: 'green'
+							"
+							size="lg"
+						>
+							{{ course.data.course_type }}
+						</Badge>
+					</div>
 					<div
 						class="flex flex-wrap items-center gap-x-3 gap-y-2 text-ink-gray-7"
 					>
@@ -85,10 +100,44 @@
 					<div class="md:hidden">
 						<CourseCardOverlay :course="course" />
 					</div>
-				</section>
+</section>
 
-				<section>
-					<div class="flex items-baseline justify-between gap-4 mb-4">
+			<section
+				v-if="needsUpgrade"
+				class="rounded-xl border border-[#DDE5ED] bg-gradient-to-r from-[#0B214D] to-[#132D63] p-6 text-white shadow-[0_8px_24px_rgba(11,33,77,0.18)]"
+			>
+				<div class="text-xs font-bold uppercase tracking-[0.14em] text-[#00A9D6]">
+					{{ __('Featured Course') }}
+				</div>
+				<h2
+					class="mt-2 text-2xl font-bold leading-snug [font-family:'Manrope',sans-serif]"
+				>
+					{{ __('Lessons are free. Quizzes, assignments & certificate need an upgrade.') }}
+				</h2>
+				<p class="mt-3 max-w-2xl text-[15px] leading-[1.7] text-slate-300">
+					{{
+						__(
+							'You are enrolled in this Featured course. Watch every chapter and lesson at no cost. To attempt quizzes, submit assignments and earn the certificate of completion, complete the one-time upgrade payment.'
+						)
+					}}
+				</p>
+				<router-link
+					:to="{
+						name: 'Billing',
+						params: { type: 'course', name: course.data.name },
+					}"
+					class="mt-6 inline-flex items-center justify-center gap-2 rounded-[10px] bg-[#00A9D6] px-6 py-3 text-base font-bold text-[#0B214D] shadow-[0_4px_12px_rgba(0,169,214,0.25)] transition-colors duration-200 hover:bg-[#37C6EA]"
+				>
+					<span class="lucide-lock size-4" />
+					{{ __('Upgrade Now') }}
+					<span v-if="course.data.price" class="font-semibold">
+						{{ course.data.price }}
+					</span>
+				</router-link>
+			</section>
+
+			<section>
+				<div class="flex items-baseline justify-between gap-4 mb-4">
 						<h2 class="text-3xl-semibold text-ink-gray-9">
 							{{ __('Course content') }}
 						</h2>
@@ -182,6 +231,14 @@ const isCourseInstructor = computed<boolean>(() =>
 
 const isCourseAdmin = computed<boolean>(
 	() => Boolean(user?.data?.is_moderator) || isCourseInstructor.value
+)
+
+const needsUpgrade = computed<boolean>(() =>
+	Boolean(
+		props.course.data?.course_type === 'Featured' &&
+			props.course.data?.membership &&
+			!props.course.data?.has_full_access
+	)
 )
 
 const outline = createResource({

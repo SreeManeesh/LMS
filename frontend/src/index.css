@@ -40,20 +40,22 @@ label.block:not([data-slot='label']) {
 
 /* ==========================================================================
    Enterprise design system
-   Deep emerald brand, light gray canvas, white cards, soft shadows, Inter.
+   Deep navy brand, cool off-white canvas, white cards, cyan accents, Manrope.
    ========================================================================== */
 
 :root {
 	/* --- Brand --- */
-	--brand-emerald: #0d3b22;
-	--brand-emerald-hover: #14532d;
-	--brand-accent: #16a34a;
-	--brand-accent-hover: #15803d;
-	--brand-success: #22c55e;
+	--brand-navy: #132d63;
+	--brand-navy-dark: #0b214d;
+	--brand-accent: #132d63;
+	--brand-accent-hover: #0b214d;
+	--brand-cyan: #00a9d6;
+	--brand-cyan-hover: #0090b8;
+	--brand-success: #16a34a;
 
 	/* --- Surfaces --- */
 	--surface-base: #ffffff;
-	--surface-gray-1: #f8fafc;
+	--surface-gray-1: #f5f8fa;
 	--surface-gray-2: #eef2f6;
 	--surface-gray-3: #eef2f6;
 	--surface-gray-4: #e5e7eb;
@@ -62,10 +64,8 @@ label.block:not([data-slot='label']) {
 	--surface-gray-7: #6b7280;
 	--surface-gray-8: #4b5563;
 	--surface-gray-9: #374151;
-	--surface-gray-10: #111827;
-	/* frappe-ui rows hover to --surface-sidebar; it stays the stock light gray
-	   so list rows read as hovered, and the sidebar pins its own emerald. */
-	--surface-sidebar: #f8fafc;
+	--surface-gray-10: #132d63;
+	--surface-sidebar: #f5f8fa;
 	--surface-elevation-1: #ffffff;
 	--surface-elevation-2: #ffffff;
 	--surface-elevation-3: #ffffff;
@@ -76,24 +76,24 @@ label.block:not([data-slot='label']) {
 	--ink-gray-3: #d1d5db;
 	--ink-gray-4: #9ca3af;
 	--ink-gray-5: #6b7280;
-	--ink-gray-6: #6b7280;
+	--ink-gray-6: #57708f;
 	--ink-gray-7: #4b5563;
-	--ink-gray-8: #111827;
-	--ink-gray-9: #111827;
+	--ink-gray-8: #102b5c;
+	--ink-gray-9: #102b5c;
 
 	/* --- Borders --- */
-	--outline-gray-1: #e5e7eb;
-	--outline-gray-2: #e5e7eb;
+	--outline-gray-1: #dde5ed;
+	--outline-gray-2: #dde5ed;
 	--outline-gray-3: #d1d5db;
 	--outline-gray-4: #9ca3af;
 
 	/* --- Shadows: very soft --- */
-	--elevation-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
-	--elevation-base: 0 2px 10px rgba(0, 0, 0, 0.04);
-	--elevation-md: 0 2px 10px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.05);
-	--elevation-lg: 0 8px 25px rgba(0, 0, 0, 0.08);
-	--elevation-xl: 0 12px 32px rgba(0, 0, 0, 0.1);
-	--elevation-2xl: 0 16px 40px rgba(0, 0, 0, 0.12);
+	--elevation-sm: 0 1px 2px rgba(16, 43, 92, 0.06);
+	--elevation-base: 0 2px 10px rgba(16, 43, 92, 0.05);
+	--elevation-md: 0 2px 10px rgba(16, 43, 92, 0.06), 0 4px 16px rgba(16, 43, 92, 0.08);
+	--elevation-lg: 0 8px 25px rgba(16, 43, 92, 0.1);
+	--elevation-xl: 0 12px 32px rgba(16, 43, 92, 0.12);
+	--elevation-2xl: 0 16px 40px rgba(16, 43, 92, 0.14);
 
 	/* --- Radius: buttons/inputs 10px, cards 14px --- */
 	--radius-1: 6px;
@@ -110,10 +110,10 @@ label.block:not([data-slot='label']) {
 	--radius-xl: 16px;
 	--radius-2xl: 20px;
 
-	/* --- Focus: green ring --- */
-	--focus-default: 0 0 0 2px rgba(22, 163, 74, 0.35);
-	--focus-outline-default: 2px solid rgba(22, 163, 74, 0.35);
-	--focus-outline-green: 2px solid rgba(22, 163, 74, 0.45);
+	/* --- Focus: navy ring --- */
+	--focus-default: 0 0 0 2px rgba(19, 45, 99, 0.3);
+	--focus-outline-default: 2px solid rgba(19, 45, 99, 0.3);
+	--focus-outline-green: 2px solid rgba(0, 169, 214, 0.45);
 
 	/* --- Status: green --- */
 	--surface-green-1: #f0fdf4;
@@ -249,18 +249,38 @@ label.block:not([data-slot='label']) {
 	--outline-teal-5: #10b981;
 }
 
-/* --- Page canvas: light gray behind white cards/navbars --- */
+/* --- Page canvas: cool off-white behind white cards/navbars --- */
 .app-main {
-	background-color: #f7f9fb;
+	background-color: #f5f8fa;
 }
 
-/* --- Typography --- */
+/* --- Typography: Manrope headings on an Inter body --- */
 body {
 	font-family: 'Inter', 'InterVar', -apple-system, BlinkMacSystemFont,
 		'Segoe UI', sans-serif;
+	color: var(--heading, #102b5c);
 }
 
-/* --- Buttons: primary solid becomes brand green --- */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: 'Manrope', 'Inter', sans-serif;
+}
+
+/* Small cyan section eyebrow (Datacounsel-style label) */
+.eyebrow {
+	font-family: 'Inter', sans-serif;
+	font-size: 14px;
+	font-weight: 700;
+	letter-spacing: 1.2px;
+	text-transform: uppercase;
+	color: #00a9d6;
+}
+
+/* --- Buttons: primary solid becomes navy --- */
 button.bg-surface-gray-10,
 a.bg-surface-gray-10 {
 	background-color: var(--brand-accent);
@@ -275,34 +295,46 @@ a.bg-surface-gray-10:hover {
 }
 button.bg-surface-gray-10:active,
 a.bg-surface-gray-10:active {
-	background-color: var(--brand-emerald-hover);
+	background-color: var(--brand-navy-dark);
 }
 button.bg-surface-gray-10:disabled,
 a.bg-surface-gray-10:disabled {
-	background-color: #d1d5db;
+	background-color: #9ca3af;
 	color: #ffffff;
+}
+
+/* Cyan accent text link */
+.text-blink-cyan,
+a.text-cyan-accent {
+	color: var(--brand-cyan);
+}
+a.text-cyan-accent:hover {
+	color: var(--brand-cyan-hover);
 }
 
 /* --- Secondary/outline buttons --- */
 button.bg-surface-base.border.border-outline-gray-2,
 a.bg-surface-base.border.border-outline-gray-2 {
 	border-radius: var(--radius-4);
-	transition: background-color 200ms ease, border-color 200ms ease;
+	transition: background-color 200ms ease, border-color 200ms ease,
+		color 200ms ease;
 }
 button.bg-surface-base.border.border-outline-gray-2:hover,
 a.bg-surface-base.border.border-outline-gray-2:hover {
-	background-color: #f3f4f6;
+	background-color: #f5f8fa;
+	border-color: #132d63;
+	color: #132d63;
 }
 
-/* --- Inputs: 46px, 10px radius, green focus --- */
+/* --- Inputs: 46px, 10px radius, navy focus --- */
 .form-input,
 .form-textarea,
 .form-select {
 	min-height: 46px;
 	border-radius: var(--radius-4);
-	border: 1px solid #d1d5db;
+	border: 1px solid #dde5ed;
 	background-color: #ffffff;
-	color: #111827;
+	color: #102b5c;
 	font-size: 15px;
 	padding-top: 0.625rem;
 	padding-bottom: 0.625rem;
@@ -319,8 +351,8 @@ a.bg-surface-base.border.border-outline-gray-2:hover {
 .form-input:focus,
 .form-textarea:focus,
 .form-select:focus {
-	border-color: var(--brand-accent);
-	box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.25);
+	border-color: var(--brand-cyan);
+	box-shadow: 0 0 0 2px rgba(0, 169, 214, 0.3);
 	background-color: #ffffff;
 }
 .form-input::placeholder,
@@ -331,14 +363,18 @@ a.bg-surface-base.border.border-outline-gray-2:hover {
 	padding-right: 2.5rem;
 }
 
-/* --- Sidebar: dark emerald shell --- */
+/* --- Sidebar: deep navy shell --- */
 .app-sidebar {
-	background-color: #072d18;
+	background-color: #0b214d;
+}
+.app-sidebar .text-white\/50,
+.app-sidebar [class*='text-white/50'] {
+	color: rgba(217, 228, 245, 0.55);
 }
 
 /* --- List rows: hover animation (frappe-ui ListRow) ---
    frappe-ui rows are the only level-4 elements with `transition-all`; give
-   them a green tint and a sliding accent bar so a row reads as actionable.
+   them a navy tint and a sliding accent bar so a row reads as actionable.
    Scoped under .lms-list so headers and banners are untouched. No transform:
    the list container scrolls sideways, so shifting the row would open a
    horizontal scrollbar. */
@@ -354,14 +390,14 @@ a.bg-surface-base.border.border-outline-gray-2:hover {
 	width: 0;
 	height: 60%;
 	border-radius: 0 6px 6px 0;
-	background-color: var(--brand-accent);
+	background-color: var(--brand-cyan);
 	opacity: 0;
 	transition:
 		width 200ms ease,
 		opacity 150ms ease;
 }
 .lms-list > div > [class~='transition-all']:hover {
-	background-color: var(--surface-green-1);
+	background-color: #eef4fa;
 }
 .lms-list > div > [class~='transition-all']:hover::before {
 	width: 3px;

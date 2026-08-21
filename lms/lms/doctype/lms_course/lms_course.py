@@ -22,6 +22,7 @@ from ...utils import (
 
 class LMSCourse(Document):
 	def validate(self):
+		self.sync_course_type()
 		self.validate_published()
 		self.validate_instructors()
 		self.validate_video_link()
@@ -31,6 +32,18 @@ class LMSCourse(Document):
 		self.validate_amount_and_currency()
 		self.image = validate_image(self.image)
 		self.validate_card_gradient()
+
+	def sync_course_type(self):
+		"""Keep the legacy paid_course flag in sync with the Course Type field.
+
+		- Free: enrollment and full access are free.
+		- Paid: enrollment itself requires payment (legacy paid_course behavior).
+		- Featured: enrollment is free and lessons/chapters open, but quizzes,
+		  assignments and certification require the upgrade payment.
+		"""
+		paid_course = self.course_type == "Paid"
+		if self.paid_course != paid_course:
+			self.paid_course = paid_course
 
 	def validate_published(self):
 		if not self.published:

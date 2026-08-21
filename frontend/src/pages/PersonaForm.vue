@@ -205,7 +205,7 @@ const handleChoose = (step, option) => {
 	call('lms.lms.api.capture_user_persona', {
 		responses: JSON.stringify({ site: user.data?.sitename, ...answers }),
 	})
-	leaveTo(option.route ?? { name: 'Home' }, persistCaptured())
+	leaveTo(option.route ?? { name: 'Courses' }, persistCaptured())
 }
 
 const skipPersonaForm = () => {
@@ -219,7 +219,7 @@ const skipPersonaForm = () => {
 			responses: JSON.stringify({ site: user.data?.sitename, ...answers }),
 		})
 	}
-	leaveTo({ name: 'Home' }, persistCaptured())
+	leaveTo({ name: 'Courses' }, persistCaptured())
 }
 
 // Fade out while the persist call settles; navigate once both are done so a

@@ -28,12 +28,9 @@
 import ace from 'ace-builds'
 import 'ace-builds/src-min-noconflict/ext-searchbox'
 import 'ace-builds/src-min-noconflict/theme-chrome'
-import 'ace-builds/src-min-noconflict/theme-twilight'
 import { PropType, onMounted, ref, watch } from 'vue'
 import { Button, FormLabel } from 'frappe-ui'
 import { sanitizeRichHTML } from '@/utils/sanitizeRichHTML'
-
-const isDark = ref(false)
 
 const props = defineProps({
 	modelValue: {
@@ -78,7 +75,6 @@ const editor = ref<HTMLElement | null>(null)
 let aceEditor = null as ace.Ace.Editor | null
 
 onMounted(() => {
-	isDark.value = localStorage.getItem('theme') === 'dark'
 	setupEditor()
 })
 
@@ -145,17 +141,12 @@ function resetEditor(value: string, resetHistory = false) {
 	value = getModelValue()
 	aceEditor?.setValue(value)
 	aceEditor?.clearSelection()
-	aceEditor?.setTheme(isDark.value ? 'ace/theme/twilight' : 'ace/theme/chrome')
+	aceEditor?.setTheme('ace/theme/chrome')
 	props.autofocus && aceEditor?.focus()
 	if (resetHistory) {
 		aceEditor?.session.getUndoManager().reset()
 	}
 }
-
-watch(isDark, () => {
-	console.log(isDark.value)
-	aceEditor?.setTheme(isDark.value ? 'ace/theme/twilight' : 'ace/theme/chrome')
-})
 
 watch(
 	() => props.type,

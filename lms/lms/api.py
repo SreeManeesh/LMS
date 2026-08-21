@@ -22,6 +22,7 @@ from frappe.utils import (
 	add_days,
 	cint,
 	date_diff,
+	escape_html,
 	flt,
 	format_date,
 	get_datetime,
@@ -30,6 +31,7 @@ from frappe.utils import (
 	now,
 	scrub,
 )
+from frappe.utils.html_utils import sanitize_html
 from frappe.utils.response import Response
 from pypika import functions as fn
 
@@ -43,6 +45,7 @@ from lms.lms.utils import (
 	can_modify_batch,
 	can_modify_course,
 	get_batch_details,
+	get_course_access,
 	get_course_details,
 	get_editorjs_blocks,
 	get_evaluator,
@@ -51,6 +54,7 @@ from lms.lms.utils import (
 	get_lms_route,
 	has_course_instructor_role,
 	has_evaluator_role,
+	has_full_course_access,
 	has_lms_role,
 	has_moderator_role,
 )
@@ -71,9 +75,15 @@ def get_user_info():
 	user.is_instructor = "Course Creator" in user.roles
 	user.is_moderator = "Moderator" in user.roles
 	user.is_evaluator = "Batch Evaluator" in user.roles
-	user.is_student = not user.is_instructor and not user.is_moderator and not user.is_evaluator
-	user.is_fc_site = is_fc_site()
 	user.is_system_manager = "System Manager" in user.roles
+	user.is_admin_user = (
+		user.is_instructor
+		or user.is_moderator
+		or user.is_evaluator
+		or user.is_system_manager
+	)
+	user.is_student = not user.is_admin_user
+	user.is_fc_site = is_fc_site()
 	user.sitename = frappe.local.site
 	user.developer_mode = frappe.conf.developer_mode
 	if user.is_fc_site and user.is_system_manager:
@@ -181,8 +191,14 @@ def verify_billing_access(doctype, name, billing_type):
 	if access and billing_type == "course":
 		membership = frappe.db.exists("LMS Enrollment", {"member": frappe.session.user, "course": name})
 		if membership:
-			access = False
-			message = _("You are already enrolled for this course.")
+			# Paid and Featured courses: membership alone does not settle access —
+			# an expired or missing payment means the course can be bought again
+			# (renewal / upgrade). Fully active access blocks another purchase.
+			if not get_course_access(name)["has_access"]:
+				pass
+			else:
+				access = False
+				message = _("You are already enrolled for this course.")
 
 	elif access and billing_type == "batch":
 		membership = frappe.db.exists("LMS Batch Enrollment", {"member": frappe.session.user, "batch": name})
@@ -666,7 +682,7 @@ def set_evaluator_unavailability(evaluator: str, fieldname: str, value: str | No
 	doc.save(ignore_permissions=True)
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_certified_participants(
 	filters: dict = None,
 	start: int = 0,
@@ -736,14 +752,14 @@ def get_certification_query(filters: dict = None):
 	return query
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_count_of_certified_members(filters: dict = None):
 	query = get_certification_query(filters)
 	result = query.run(as_dict=True)
 	return len(result) or 0
 
 
-@frappe.whitelist()
+@frappe.whitelist(allow_guest=True)
 def get_certification_categories():
 	categories = []
 	seen = set()
@@ -791,7 +807,6 @@ def get_sidebar_settings():
 		"batches",
 		"certifications",
 		"jobs",
-		"statistics",
 		"notifications",
 		"programming_exercises",
 	]
@@ -2032,6 +2047,8 @@ def get_certification_details(course: str):
 		)
 
 	paid_certificate = frappe.db.get_value("LMS Course", course, "paid_certificate")
+	course_type = frappe.db.get_value("LMS Course", course, "course_type")
+	has_full_access = has_full_course_access(course)
 	certificate = frappe.db.get_value(
 		"LMS Certificate",
 		{"member": frappe.session.user, "course": course},
@@ -2042,6 +2059,8 @@ def get_certification_details(course: str):
 	return {
 		"membership": membership,
 		"paid_certificate": paid_certificate,
+		"course_type": course_type,
+		"has_full_access": has_full_access,
 		"certificate": certificate,
 	}
 
@@ -2979,6 +2998,105 @@ def clear_demo_data():
 
 
 @frappe.whitelist()
+def import_quiz_questions(quiz: str, questions: str | list):
+	"""Bulk-import multiple-choice questions into a quiz from a parsed .txt file.
+
+	`questions` is a list of docs with only: question (raw text), type, marks
+	and option_n / is_correct_n fields. Everything else is rejected.
+	"""
+	if not isinstance(questions, list):
+		questions = json.loads(questions)
+
+	frappe.only_for(["Moderator", "Course Creator", "Batch Evaluator", "System Manager"])
+
+	if not frappe.db.exists("LMS Quiz", quiz):
+		frappe.throw(_("The quiz does not exist."))
+
+	if not frappe.has_permission("LMS Quiz", ptype="write", doc=quiz):
+		frappe.throw(_("You do not have permission to edit this quiz."), frappe.PermissionError)
+
+	quiz_doc = frappe.get_doc("LMS Quiz", quiz)
+	created = 0
+	errors = []
+
+	for index, item in enumerate(questions, start=1):
+		try:
+			question_name, marks = _create_imported_question(item)
+			quiz_doc.append("questions", {"question": question_name, "marks": marks})
+			created += 1
+		except Exception as e:
+			errors.append({"index": index, "message": str(e)})
+
+	notice = None
+	if created:
+		if (
+			quiz_doc.shuffle_questions
+			and quiz_doc.limit_questions_to
+			and cint(quiz_doc.limit_questions_to) >= len(quiz_doc.questions)
+		):
+			quiz_doc.limit_questions_to = 0
+			notice = _(
+				"Questions imported. The shuffle limit was cleared because it must be "
+				"lower than the number of questions in the quiz. Leave it off to use "
+				"every question, or set it again with a value smaller than the count."
+			)
+		quiz_doc.save()
+
+	response = {"created": created, "errors": errors}
+	if notice:
+		response["message"] = notice
+	return response
+
+
+def _create_imported_question(item):
+	item = item or {}
+	question_text = str(item.get("question") or "").strip()
+	if not question_text:
+		frappe.throw(_("Question text is empty."))
+
+	marks = cint(item.get("marks") or 1)
+	if marks < 1:
+		marks = 1
+
+	type = item.get("type")
+	if type != "Choices":
+		type = "Choices"
+
+	options = []
+	for counter in range(1, 11):
+		option = str(item.get(f"option_{counter}") or "").strip()
+		if not option:
+			continue
+		correct = _as_bool(item.get(f"is_correct_{counter}"))
+		options.append(
+			{"counter": counter, "text": escape_html(option), "correct": correct}
+		)
+
+	if len(options) < 2:
+		frappe.throw(_("At least two options are required."))
+	if not any(option["correct"] for option in options):
+		frappe.throw(_("Mark at least one option as the correct answer."))
+
+	question_doc = frappe.new_doc("LMS Question")
+	question_text = escape_html(question_text)
+	question_text = question_text.replace("\r", "").replace("\n", "<br>")
+	question_doc.question = sanitize_html(question_text)
+	question_doc.type = type
+	for option in options:
+		question_doc.set(f"option_{option['counter']}", option["text"])
+		question_doc.set(f"is_correct_{option['counter']}", option["correct"])
+
+	question_doc.insert()
+	return question_doc.name, marks
+
+
+def _as_bool(value):
+	if isinstance(value, bool):
+		return value
+	return str(value).strip().lower() in {"1", "true", "yes", "on"}
+
+
+@frappe.whitelist()
 def search_users_by_role(
 	txt: str = "",
 	roles: str | list | None = None,
@@ -3058,3 +3176,130 @@ def export_course_as_zip(course_name: str):
 def import_course_from_zip(zip_file_path: str):
 	frappe.only_for(["Moderator", "Course Creator"])
 	return import_course_zip(zip_file_path)
+
+
+@frappe.whitelist()
+def get_schedule_calendar_events():
+	"""Events for the Schedule calendar: batches, their timetable sessions
+	(lessons/chapters/courses/assessments on dated rows) and upcoming courses.
+
+	Administrative users see everything; students only see what belongs to
+	batches they are enrolled in, plus courses they are enrolled in that are
+	marked upcoming with a published date.
+	"""
+	import frappe.utils
+
+	user = frappe.session.user
+	is_admin = any(
+		role in frappe.get_roles(user)
+		for role in ["Moderator", "Course Creator", "Batch Evaluator", "System Manager"]
+	)
+
+	batch_filters = {"published": 1}
+	if not is_admin:
+		enrolled = frappe.get_all(
+			"LMS Batch Enrollment",
+			filters={"member": user},
+			pluck="batch",
+		)
+		batch_filters["name"] = ["in", enrolled or [""]]
+	else:
+		batch_filters["name"] = ["is", "set"]
+
+	batches = frappe.get_all(
+		"LMS Batch",
+		filters=batch_filters,
+		fields=["name", "title", "start_date", "end_date", "start_time", "end_time"],
+		order_by="start_date",
+	)
+	batches = [
+		b
+		for b in batches
+		if b.start_date
+	]
+
+	timetable = []
+	titles = {}
+	batch_names = [b.name for b in batches]
+	if batch_names:
+		rows = frappe.get_all(
+			"LMS Batch Timetable",
+			filters={"parent": ["in", batch_names], "date": ["is", "set"]},
+			fields=[
+				"name",
+				"parent",
+				"reference_doctype",
+				"reference_docname",
+				"date",
+				"start_time",
+				"end_time",
+				"duration",
+				"milestone",
+			],
+			order_by="date",
+		)
+		refs = {}
+		for row in rows:
+			if row.reference_doctype and row.reference_docname:
+				refs.setdefault(row.reference_doctype, set()).add(row.reference_docname)
+
+		for doctype, names in refs.items():
+			docs = frappe.get_all(
+				doctype,
+				filters={"name": ["in", list(names)]},
+				fields=["name", "title"],
+			)
+			for doc in docs:
+				titles[(doctype, doc.name)] = doc.title or doc.name
+
+		label_of = {
+			"Course Lesson": _("Lesson"),
+			"Course Chapter": _("Chapter"),
+			"LMS Course": _("Course"),
+			"LMS Assessment": _("Assessment"),
+			"LMS Quiz": _("Quiz"),
+			"LMS Assignment": _("Assignment"),
+		}
+		for row in rows:
+			timetable.append(
+				{
+					"name": row.name,
+					"batch": row.parent,
+					"kind": (label_of.get(row.reference_doctype, _("Session"))),
+					"title": titles.get(
+						(row.reference_doctype, row.reference_docname),
+						row.reference_docname,
+					),
+					"reference_doctype": row.reference_doctype,
+					"reference_docname": row.reference_docname,
+					"date": row.date,
+					"start_time": row.start_time,
+					"end_time": row.end_time,
+					"duration": row.duration,
+					"milestone": row.milestone,
+				}
+			)
+
+	upcoming_filters = {"upcoming": 1, "published_on": ["is", "set"]}
+	if not is_admin:
+		enrolled_courses = frappe.get_all(
+			"LMS Enrollment",
+			filters={"member": user},
+			pluck="course",
+		)
+		upcoming_filters["name"] = ["in", enrolled_courses or [""]]
+	if is_admin or upcoming_filters.get("name"):
+		upcoming_courses = frappe.get_all(
+			"LMS Course",
+			filters=upcoming_filters,
+			fields=["name", "title", "published_on"],
+			order_by="published_on",
+		)
+	else:
+		upcoming_courses = []
+
+	return {
+		"batches": batches,
+		"timetable": timetable,
+		"upcoming_courses": upcoming_courses,
+	}

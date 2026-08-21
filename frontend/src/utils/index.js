@@ -1,4 +1,5 @@
 import { call, toast } from 'frappe-ui'
+import { useRouter } from 'vue-router'
 import { Quiz } from '@/utils/quiz'
 import { Program } from '@/utils/program'
 import { Assignment } from '@/utils/assignment'
@@ -495,16 +496,109 @@ const getSidebarItems = (forMobile = false) => {
 
 	return [
 		{
-			label: 'General',
+			label: 'Learning',
 			hideLabel: true,
 			items: [
 				{
-					label: 'LMS',
-					icon: 'Book',
-					to: 'Home',
-					activeFor: ['Home'],
+					label: 'Courses',
+					icon: 'BookOpen',
+					to: 'Courses',
+					activeFor: ['Courses', 'CourseDetail', 'Lesson', 'SCORMChapter', 'CourseCertification'],
+				},
+				{
+					label: 'Batches',
+					icon: 'Users',
+					to: 'Batches',
+					activeFor: ['Batches', 'BatchDetail', 'Billing'],
+				},
+				{
+					label: 'Certifications',
+					icon: 'GraduationCap',
+					to: 'Certifications',
+					activeFor: ['Certifications'],
+					condition: () => {
+						return isAdmin()
+					},
+				},
+				{
+					label: 'Certified Participants',
+					icon: 'Users',
+					to: 'CertifiedParticipants',
+					activeFor: ['CertifiedParticipants'],
+					condition: () => {
+						return !forMobile && isAdmin()
+					},
+				},
+				{
+					label: 'Jobs',
+					icon: 'Briefcase',
+					to: 'Jobs',
+					activeFor: ['Jobs', 'JobDetail', 'JobApplications', 'JobForm'],
+				},
+				{
+					label: 'Schedule',
+					icon: 'CalendarDays',
+					to: 'Schedule',
+					activeFor: ['Schedule'],
 					condition: () => {
 						return userResource?.data
+					},
+				},
+				{
+					label: 'Contact Us',
+					icon: settings.data?.contact_us_url ? 'Headset' : 'Mail',
+					to: settings.data?.contact_us_url
+						? settings.data?.contact_us_url
+						: settings.data?.contact_us_email,
+					condition: () => {
+						return (
+							(!forMobile &&
+								settings?.data?.contact_us_email &&
+								userResource?.data) ||
+							settings?.data?.contact_us_url
+						)
+					},
+				},
+			],
+		},
+		{
+			label: 'Assessments',
+			hideLabel: false,
+			items: [
+				{
+					label: 'Quizzes',
+					icon: 'CircleHelp',
+					to: 'Quizzes',
+					activeFor: [
+						'Quizzes',
+						'QuizForm',
+						'QuizSubmissionList',
+						'QuizSubmission',
+					],
+					condition: () => {
+						return isAdmin()
+					},
+				},
+				{
+					label: 'Assignments',
+					icon: 'ClipboardCheck',
+					to: 'Assignments',
+					activeFor: [
+						'Assignments',
+						'AssignmentSubmissionList',
+						'AssignmentSubmission',
+					],
+					condition: () => {
+						return isAdmin()
+					},
+				},
+				{
+					label: 'Settings',
+					icon: 'Settings',
+					to: 'Settings',
+					activeFor: ['Settings'],
+					condition: () => {
+						return userResource?.data?.is_moderator
 					},
 				},
 			],
@@ -514,10 +608,11 @@ const getSidebarItems = (forMobile = false) => {
 
 const isAdmin = () => {
 	const { userResource } = usersStore()
-	return (
-		userResource?.data?.is_instructor ||
-		userResource?.data?.is_moderator ||
-		userResource.data?.is_evaluator
+	return Boolean(
+		userResource?.data?.is_admin_user ||
+			userResource?.data?.is_instructor ||
+			userResource?.data?.is_moderator ||
+			userResource.data?.is_evaluator
 	)
 }
 
@@ -732,7 +827,8 @@ export const openSettings = (category, close = null) => {
 		close()
 	}
 	settingsStore.activeTab = category
-	settingsStore.isSettingsOpen = true
+	const router = useRouter()
+	router.push({ name: 'Settings' })
 }
 
 export const cleanError = (message) => {

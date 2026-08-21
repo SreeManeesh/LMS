@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { createResource } from 'frappe-ui'
 
 export const useSettings = defineStore('settings', () => {
-	const isSettingsOpen = ref(false)
 	const isCommandPaletteOpen = ref(false)
 	const activeTab = ref(null)
 
@@ -33,7 +32,6 @@ export const useSettings = defineStore('settings', () => {
 
 	return {
 		activeTab,
-		isSettingsOpen,
 		isCommandPaletteOpen,
 		programs,
 		settings,

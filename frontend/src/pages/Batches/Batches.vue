@@ -10,6 +10,7 @@
 		:total-count="batchCount"
 		:has-next-page="batches.hasNextPage"
 		v-model:page-length="pageLength"
+		:page-length-selector="false"
 		empty-name="Batches"
 		empty-icon="lucide-users"
 		@load-more="batches.next()"

@@ -136,7 +136,7 @@
 					<template #prefix>
 						<span class="lucide-plus size-4" />
 					</template>
-					{{ __('Add Lesson') }}
+					{{ chapter.title === 'Getting Started' ? __('Add Lesson') : __('Add Assessment') }}
 				</Button>
 			</div>
 		</DisclosurePanel>

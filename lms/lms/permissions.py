@@ -14,6 +14,7 @@ import frappe
 from lms.lms.utils import (
 	can_modify_batch,
 	can_modify_course,
+	get_course_access,
 	get_membership,
 	guest_access_allowed,
 	has_moderator_role,
@@ -49,7 +50,10 @@ def resolve_lesson_access(lesson: str, *, user: str | None = None) -> tuple[bool
 		if can_modify_course(lesson_row.course):
 			return True, True
 		if get_membership(lesson_row.course, user):
-			return False, True
+			# Paid / Featured lessons stay locked until the member has active
+			# paid access (confirmed payment within its validity window, or an
+			# admin unlock). A bare membership row no longer opens them.
+			return False, get_course_access(lesson_row.course, user)["has_access"]
 		# Preview is for prospective students of a LIVE course. Require the course to be
 		# published so draft lessons don't leak via this gate (matches get_course_details,
 		# which already hides unpublished courses from non-authors). Instructors/members

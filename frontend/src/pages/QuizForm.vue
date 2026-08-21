@@ -6,12 +6,12 @@
 			<BackButton />
 			<Breadcrumbs :items="breadcrumbs" />
 		</div>
-		<div v-if="!readOnlyMode" class="flex items-center gap-x-2">
-			<Badge v-if="quizDetails.isDirty" theme="orange">
+				<div v-if="!readOnlyMode" class="flex items-center gap-x-2">
+			<Badge v-if="formIsDirty" theme="orange">
 				{{ __('Not Saved') }}
 			</Badge>
 			<Tooltip
-				v-if="!quizDetails.isDirty"
+				v-if="!formIsDirty"
 				:text="__('No changes to save')"
 				:hoverDelay="0.1"
 			>
@@ -25,11 +25,11 @@
 				</Button>
 			</ShortcutTooltip>
 			<router-link
-				v-if="quizDetails.doc?.name"
+				v-if="quizDoc?.name"
 				:to="{
 					name: 'QuizPage',
 					params: {
-						quizID: quizDetails.doc.name,
+						quizID: quizDoc.name,
 					},
 				}"
 			>
@@ -41,11 +41,11 @@
 				</Button>
 			</router-link>
 			<router-link
-				v-if="quizDetails.doc?.name"
+				v-if="quizDoc?.name"
 				:to="{
 					name: 'QuizSubmissionList',
 					params: {
-						quizID: quizDetails.doc.name,
+						quizID: quizDoc.name,
 					},
 				}"
 			>
@@ -56,7 +56,7 @@
 					{{ __('Check Submissions') }}
 				</Button>
 			</router-link>
-			<Tooltip v-if="quizDetails.doc?.name" :text="__('Delete quiz')">
+			<Tooltip v-if="quizDoc?.name" :text="__('Delete quiz')">
 				<Button
 					icon="lucide-trash-2"
 					:label="__('Delete quiz')"
@@ -68,13 +68,13 @@
 		</div>
 	</header>
 	<div
-		v-if="quizDetails.loading && !quizDetails.doc"
+		v-if="quizLoading && !quizDoc"
 		class="flex items-center justify-center py-20"
 	>
 		<LoadingIndicator class="size-5 text-ink-gray-5" />
 	</div>
 	<div
-		v-else-if="quizDetails.doc"
+		v-else-if="quizDoc"
 		class="grid min-h-0 flex-1 grid-cols-[7fr,3fr]"
 	>
 		<!-- LEFT: Questions -->
@@ -83,13 +83,28 @@
 				<h2 class="text-lg-semibold text-ink-gray-9">
 					{{ __('Questions') }}
 				</h2>
-				<Button v-if="!readOnlyMode" @click="openQuestionModal()">
-					<template #prefix>
-						<span class="lucide-plus size-4" />
-					</template>
-					{{ __('New Question') }}
-				</Button>
+				<div v-if="!readOnlyMode && !isNewQuiz" class="flex items-center gap-2">
+					<Button @click="openQuestionModal()">
+						<template #prefix>
+							<span class="lucide-plus size-4" />
+						</template>
+						{{ __('New Question') }}
+					</Button>
+					<Button variant="outline" @click="openQuestionImportModal()">
+						<template #prefix>
+							<span class="lucide-upload size-4" />
+						</template>
+						{{ __('Upload .txt') }}
+					</Button>
+				</div>
 			</div>
+			<div
+				v-if="isNewQuiz"
+				class="flex-1 px-5 pb-5 text-sm text-ink-gray-5"
+			>
+				{{ __('Save the quiz first, then add questions to it.') }}
+			</div>
+			<template v-else>
 			<ListView
 				v-if="questions.length"
 				class="flex-1 overflow-y-auto px-5"
@@ -168,6 +183,7 @@
 					</div>
 				</template>
 			</ListFooter>
+			</template>
 		</div>
 
 		<!-- RIGHT: Details + Settings -->
@@ -175,7 +191,7 @@
 			<div class="space-y-5">
 				<h2 class="text-ink-gray-9 font-semibold">{{ __('Details') }}</h2>
 				<FormControl
-					v-model="quizDetails.doc.title"
+					v-model="quizDoc.title"
 					:label="__('Title')"
 					variant="outline"
 					:required="true"
@@ -183,18 +199,18 @@
 				/>
 				<FormControl
 					type="number"
-					v-model="quizDetails.doc.max_attempts"
+					v-model="quizDoc.max_attempts"
 					:label="__('Maximum Attempts')"
 					variant="outline"
 				/>
 				<FormControl
 					type="number"
-					v-model="quizDetails.doc.duration"
+					v-model="quizDoc.duration"
 					:label="__('Duration (in minutes)')"
 					variant="outline"
 				/>
 				<FormControl
-					v-model="quizDetails.doc.total_marks"
+					v-model="quizDoc.total_marks"
 					variant="outline"
 					disabled
 				>
@@ -214,7 +230,7 @@
 					</template>
 				</FormControl>
 				<FormControl
-					v-model="quizDetails.doc.passing_percentage"
+					v-model="quizDoc.passing_percentage"
 					:label="__('Passing Percentage')"
 					variant="outline"
 					:required="true"
@@ -223,7 +239,7 @@
 			<div class="space-y-5">
 				<h2 class="text-ink-gray-9 font-semibold">{{ __('Settings') }}</h2>
 				<BooleanSwitch
-					v-model="quizDetails.doc.show_answers"
+					v-model="quizDoc.show_answers"
 					size="sm"
 					:label="__('Show Answers')"
 					:description="
@@ -231,13 +247,13 @@
 					"
 				/>
 				<BooleanSwitch
-					v-model="quizDetails.doc.show_submission_history"
+					v-model="quizDoc.show_submission_history"
 					size="sm"
 					:label="__('Show Submission History')"
 					:description="__('Allow users to view their past quiz attempts.')"
 				/>
 				<BooleanSwitch
-					v-model="quizDetails.doc.shuffle_questions"
+					v-model="quizDoc.shuffle_questions"
 					size="sm"
 					:label="__('Shuffle Questions')"
 					:description="
@@ -245,20 +261,20 @@
 					"
 				/>
 				<FormControl
-					v-if="quizDetails.doc.shuffle_questions"
-					v-model="quizDetails.doc.limit_questions_to"
+					v-if="quizDoc.shuffle_questions"
+					v-model="quizDoc.limit_questions_to"
 					:label="__('Limit Questions To')"
 					variant="outline"
 				/>
 				<BooleanSwitch
-					v-model="quizDetails.doc.enable_negative_marking"
+					v-model="quizDoc.enable_negative_marking"
 					size="sm"
 					:label="__('Enable Negative Marking')"
 					:description="__('Deduct marks for incorrect answers.')"
 				/>
 				<FormControl
-					v-if="quizDetails.doc.enable_negative_marking"
-					v-model="quizDetails.doc.marks_to_cut"
+					v-if="quizDoc.enable_negative_marking"
+					v-model="quizDoc.marks_to_cut"
 					:label="__('Marks to Deduct')"
 					variant="outline"
 				/>
@@ -266,13 +282,13 @@
 			<div class="space-y-5">
 				<h2 class="text-ink-gray-9 font-semibold">{{ __('Schedule') }}</h2>
 				<FormControl
-					v-model="quizDetails.doc.scheduled_date"
+					v-model="quizDoc.scheduled_date"
 					type="date"
 					:label="__('Scheduled Date')"
 					variant="outline"
 				/>
 				<FormControl
-					v-model="quizDetails.doc.scheduled_time"
+					v-model="quizDoc.scheduled_time"
 					type="time"
 					:label="__('Scheduled Time')"
 					variant="outline"
@@ -287,6 +303,12 @@
 		:questionDetail="currentQuestion"
 		v-model:quiz="quizDetails"
 		:title="currentQuestion.question ? __('Edit Question') : __('Add Question')"
+	/>
+	<QuestionImportModal
+		v-if="quizDoc?.name && !isNewQuiz"
+		v-model="showQuestionImportModal"
+		:quiz-name="quizDoc.name"
+		@imported="onQuestionsImported"
 	/>
 </template>
 <script setup>
@@ -318,6 +340,7 @@ import {
 	onMounted,
 	inject,
 	getCurrentInstance,
+	watch,
 } from 'vue'
 import {
 	useKeyboardShortcuts,
@@ -330,12 +353,14 @@ import { useRouter } from 'vue-router'
 import { sanitizeHTML } from '@/utils'
 import { sanitizeRichHTML } from '@/utils/sanitizeRichHTML'
 import Question from '@/components/Modals/Question.vue'
+import QuestionImportModal from '@/components/Modals/QuestionImportModal.vue'
 import EmptyStateLayout from '@/components/Layouts/EmptyStateLayout.vue'
 import BackButton from '@/components/BackButton.vue'
 
 const { brand } = sessionStore()
 const pageLength = ref(20)
 const showQuestionModal = ref(false)
+const showQuestionImportModal = ref(false)
 const currentQuestion = reactive({
 	question: '',
 	marks: 0,
@@ -358,7 +383,7 @@ const deleteQuiz = () => {
 				theme: 'red',
 				variant: 'solid',
 				onClick({ close }) {
-					quizDetails.delete
+					quizDetails.value?.delete
 						.submit()
 						.then(() => {
 							toast.success(__('Quiz deleted successfully'))
@@ -381,16 +406,61 @@ const props = defineProps({
 	},
 })
 
-const questions = computed(() => {
-	return quizDetails.doc?.questions || []
+const isNewQuiz = computed(() => props.quizID === 'new')
+
+const draftQuiz = reactive({
+	title: '',
+	max_attempts: 1,
+	duration: 0,
+	total_marks: 0,
+	passing_percentage: 0,
+	show_answers: false,
+	show_submission_history: false,
+	shuffle_questions: false,
+	limit_questions_to: null,
+	enable_negative_marking: false,
+	marks_to_cut: 0,
+	scheduled_date: '',
+	scheduled_time: '',
+	questions: [],
 })
 
-onMounted(() => {
-	if (!user.data?.is_moderator && !user.data?.is_instructor) {
-		router.push({ name: 'Courses' })
-	}
-	quizDetails.reload()
+// New quizzes have no doc yet — the form edits a local draft until Save
+// inserts it. Existing quizzes load their doc through the resource.
+const quizDoc = computed(() =>
+	isNewQuiz.value ? draftQuiz : quizDetails.value?.doc
+)
+
+const formIsDirty = computed(() =>
+	isNewQuiz.value ? true : Boolean(quizDetails.value?.isDirty)
+)
+
+const quizLoading = computed(() =>
+	isNewQuiz.value ? false : Boolean(quizDetails.value?.loading)
+)
+
+const questions = computed(() => {
+	return quizDoc.value?.questions || []
 })
+
+const quizDetails = ref(null)
+
+// createDocumentResource requires a name, so new quizzes get one only after
+// the first Save (insert) succeeds. The route stays on this component when
+// that happens (same name, new param), so watch for the change instead of
+// relying on a remount.
+const ensureQuizDetails = () => {
+	if (isNewQuiz.value || quizDetails.value) return
+	quizDetails.value = createDocumentResource({
+		doctype: 'LMS Quiz',
+		name: props.quizID,
+		auto: false,
+	})
+	quizDetails.value.reload()
+}
+
+onMounted(ensureQuizDetails)
+watch(() => props.quizID, ensureQuizDetails)
 
 // ignoreTyping: false so Cmd/Ctrl+S saves even while the cursor is in a field.
 useKeyboardShortcuts({
@@ -398,29 +468,58 @@ useKeyboardShortcuts({
 	shortcuts: [saveShortcut(() => submitQuiz())],
 })
 
-const quizDetails = createDocumentResource({
-	doctype: 'LMS Quiz',
-	name: props.quizID,
-	auto: false,
+const insertQuiz = createResource({
+	url: 'frappe.client.insert',
+	makeParams() {
+		return {
+			doc: {
+				doctype: 'LMS Quiz',
+				...draftQuiz,
+				total_marks: calculateTotalMarks(),
+			},
+		}
+	},
 })
 
 const validateTitle = () => {
-	quizDetails.doc.title = sanitizeHTML(quizDetails.doc.title.trim())
+	quizDoc.value.title = sanitizeHTML(quizDoc.value.title.trim())
 }
 
 const submitQuiz = () => {
 	// Nothing to save once the quiz has been deleted (doc is null).
-	if (!quizDetails.doc) return
+	if (!quizDoc.value) return
 	validateTitle()
-	quizDetails.setValue.submit(
+	if (isNewQuiz.value) {
+		createQuiz()
+		return
+	}
+	quizDetails.value?.setValue.submit(
 		{
-			...quizDetails.doc,
+			...quizDoc.value,
 			total_marks: calculateTotalMarks(),
 		},
 		{
 			onSuccess(data) {
-				quizDetails.doc.total_marks = data.total_marks
+				quizDoc.value.total_marks = data.total_marks
 				toast.success(__('Quiz updated successfully'))
+			},
+			onError(err) {
+				toast.error(err.messages?.[0] || err)
+			},
+		}
+	)
+}
+
+const createQuiz = () => {
+	insertQuiz.submit(
+		{},
+		{
+			onSuccess(data) {
+				toast.success(__('Quiz created successfully'))
+				router.replace({
+					name: 'QuizForm',
+					params: { quizID: data.name },
+				})
 			},
 			onError(err) {
 				toast.error(err.messages?.[0] || err)
@@ -432,14 +531,14 @@ const submitQuiz = () => {
 const calculateTotalMarks = () => {
 	let totalMarks = 0
 	if (
-		quizDetails.doc?.limit_questions_to &&
-		quizDetails.doc?.questions.length > 0
+		quizDoc.value?.limit_questions_to &&
+		quizDoc.value?.questions.length > 0
 	)
 		return (
-			quizDetails.doc.questions[0].marks * quizDetails.doc.limit_questions_to
+			quizDoc.value.questions[0].marks * quizDoc.value.limit_questions_to
 		)
 
-	quizDetails.doc?.questions.forEach((question) => {
+	quizDoc.value?.questions.forEach((question) => {
 		totalMarks += question.marks
 	})
 	return totalMarks
@@ -478,6 +577,14 @@ const openQuestionModal = (question = null) => {
 	showQuestionModal.value = true
 }
 
+const openQuestionImportModal = () => {
+	showQuestionImportModal.value = true
+}
+
+const onQuestionsImported = () => {
+	quizDetails.value?.reload()
+}
+
 const deleteQuestionResource = createResource({
 	url: 'lms.lms.api.delete_documents',
 	makeParams(values) {
@@ -496,7 +603,7 @@ const deleteQuestions = (selections, unselectAll) => {
 		{
 			onSuccess() {
 				toast.success(__('Questions deleted successfully'))
-				quizDetails.reload()
+				quizDetails.value?.reload()
 				unselectAll()
 			},
 		}
@@ -513,9 +620,9 @@ const breadcrumbs = computed(() => {
 		},
 	]
 
-	if (quizDetails.doc?.title) {
+	if (quizDoc.value?.title) {
 		crumbs.push({
-			label: quizDetails.doc.title,
+			label: quizDoc.value.title,
 			route: { name: 'QuizForm', params: { quizID: props.quizID } },
 		})
 	}
@@ -524,7 +631,9 @@ const breadcrumbs = computed(() => {
 
 usePageMeta(() => {
 	return {
-		title: quizDetails.doc?.title,
+		title: isNewQuiz.value
+			? __('New Quiz')
+			: quizDoc.value?.title,
 		icon: brand.favicon,
 	}
 })

@@ -16,7 +16,6 @@ export interface NavSection {
 // Primaries are picked out of the admin-configured sidebar links, so disabling
 // a link in settings drops its tab too.
 export const PRIMARY_LABELS: readonly string[] = [
-	'LMS',
 	'Courses',
 	'Certifications',
 ]
@@ -43,12 +42,6 @@ export const GUEST_TABS: readonly NavLink[] = [
 		to: 'Batches',
 		activeFor: ['Batches', 'BatchDetail'],
 	},
-	{
-		label: 'Statistics',
-		icon: 'TrendingUp',
-		to: 'Statistics',
-		activeFor: ['Statistics'],
-	},
 	// No route: MobileLayout sends this one to Frappe's server-rendered
 	// /login, the same way the More sheet's Log in entry does.
 	{ label: 'Log in', icon: 'LogIn' },
@@ -69,7 +62,6 @@ const SECTION_MAP: Record<string, readonly string[]> = {
 		'Quizzes',
 		'Assignments',
 	],
-	DISCOVER: ['Statistics'],
 }
 
 // Session actions belong to the account group no matter which list they
@@ -87,13 +79,11 @@ const SUBTITLES: Record<string, string> = {
 	Batches: 'Cohort-based sessions',
 	Quizzes: 'Across all your courses',
 	Assignments: 'Due, in review, submitted',
-	Statistics: 'Your learning trends',
 	Settings: 'Branding, members, payments',
 }
 
 const SECTION_ORDER: readonly string[] = [
 	'LEARN',
-	'DISCOVER',
 	'MORE',
 	'ACCOUNT',
 ]
@@ -123,7 +113,7 @@ export function tabLabel(label: string): string {
 }
 
 // The bar only needs a More tab when there are destinations left to overflow
-// into the sheet. A signed-out visitor's five fit exactly.
+// into the sheet. A signed-out visitor's four fit exactly.
 export function hasMoreTab(isSignedIn: boolean): boolean {
 	return isSignedIn
 }

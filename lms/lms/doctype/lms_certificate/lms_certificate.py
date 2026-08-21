@@ -9,6 +9,8 @@ from frappe.model.naming import make_autoname
 from frappe.utils import nowdate
 from frappe.utils.telemetry import capture
 
+from lms.lms.utils import has_full_course_access
+
 
 class LMSCertificate(Document):
 	def validate(self):
@@ -84,6 +86,14 @@ class LMSCertificate(Document):
 			if not is_enrolled:
 				frappe.throw(
 					_("Certification cannot be issued as the member is not enrolled in this course.")
+				)
+
+			if not has_full_course_access(self.course, self.member):
+				frappe.throw(
+					_(
+						"Certification cannot be issued as the upgrade payment for this Featured course has not been completed."
+					),
+					frappe.PermissionError,
 				)
 
 			completion_certificate = frappe.db.get_value("LMS Course", self.course, "enable_certification")
@@ -211,6 +221,12 @@ def get_default_certificate_template():
 def validate_certification_eligibility(course):
 	if not frappe.db.exists("LMS Enrollment", {"course": course, "member": frappe.session.user}):
 		frappe.throw(_("You are not enrolled in this course."))
+
+	if not has_full_course_access(course):
+		frappe.throw(
+			_("Please complete the upgrade payment for this Featured course to get certified."),
+			frappe.PermissionError,
+		)
 
 	if not frappe.db.get_value("LMS Course", course, "enable_certification"):
 		frappe.throw(_("Certification is not enabled for this course."))

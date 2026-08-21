@@ -88,8 +88,8 @@ import {
 	createResource,
 } from 'frappe-ui'
 import { useDebounceFn, watchDebounced } from '@vueuse/core'
+import { useRouter } from 'vue-router'
 import { useAttrs, computed, ref, watch } from 'vue'
-import { useSettings } from '@/stores/settings'
 import type { Resource } from '@/types'
 
 type ComboboxSize = 'sm' | 'md' | 'lg' | 'xl'
@@ -129,7 +129,6 @@ const valuePropPassed = computed<boolean>(() => 'value' in attrs)
 const creating = ref<boolean>(false)
 const newItemName = ref<string>('')
 const isOpen = ref<boolean>(false)
-let loaded = false
 
 const value = computed<string>(() =>
 	valuePropPassed.value ? (attrs.value as string) : props.modelValue
@@ -184,6 +183,7 @@ watch(
 				txt: v,
 				doctype: props.doctype,
 				filters: JSON.stringify(props.filters),
+				page_length: 50,
 			},
 		})
 		titleResource.reload()
@@ -201,12 +201,12 @@ const resolvedOptions = computed<LinkOption[]>(() => {
 })
 
 function reload(txt: string = ''): void {
-	loaded = true
 	options.update({
 		params: {
 			txt,
 			doctype: props.doctype,
 			filters: JSON.stringify(props.filters),
+			page_length: 50,
 		},
 	})
 	options.reload()
@@ -214,19 +214,21 @@ function reload(txt: string = ''): void {
 
 function onOpen(open: boolean): void {
 	isOpen.value = open
-	if (open && !loaded) reload('')
+	// Always refresh on open so records created since the last fetch (new
+	// courses, questions, ...) show up without a page reload.
+	if (open) reload('')
 }
 
 const onQuery = useDebounceFn((txt: string) => reload(txt), 300)
 
-// Settings drawer (UserDropdown) is where users add Categories, Course
-// Evaluators, etc. — refresh options once it closes so newly-created
-// linked records show up without a full reload.
-const settingsStore = useSettings()
+// The Settings page is where users add Categories, Course Evaluators, etc. —
+// refresh options once the settings route is left so newly-created linked
+// records show up without a full reload.
+const router = useRouter()
 watchDebounced(
-	() => settingsStore.isSettingsOpen,
-	(isOpen, wasOpen) => {
-		if (wasOpen && !isOpen && loaded) reload('')
+	() => router.currentRoute.value.name,
+	(name, prevName) => {
+		if (prevName === 'Settings' && name !== 'Settings') reload('')
 	},
 	{ debounce: 200 }
 )

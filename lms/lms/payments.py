@@ -5,6 +5,7 @@ from lms.lms.utils import (
 	complete_enrollment,
 	get_lms_route,
 	get_order_summary,
+	has_full_course_access,
 )
 
 GATEWAY_NOT_CONFIGURED_TITLE = "Payment Gateway Not Configured"
@@ -135,7 +136,16 @@ def already_has_access(doctype: str, docname: str, payment_for_certificate: int)
 		)
 
 	if doctype == "LMS Course":
-		return bool(frappe.db.exists("LMS Enrollment", {"member": member, "course": docname}))
+		# Paid / Featured courses: "has access" means a valid, unexpired course
+		# payment (or admin unlock) — expired or missing payment can be paid
+		# for again. Free courses keep enrollment-based access.
+		course_row = frappe.db.get_value("LMS Course", docname, ["course_type", "paid_course"], as_dict=True)
+		requires_payment = bool(
+			course_row and (course_row.paid_course or course_row.course_type in ("Paid", "Featured"))
+		)
+		if not requires_payment:
+			return bool(frappe.db.exists("LMS Enrollment", {"member": member, "course": docname}))
+		return has_full_course_access(docname)
 
 	return bool(frappe.db.exists("LMS Batch Enrollment", {"member": member, "batch": docname}))
 

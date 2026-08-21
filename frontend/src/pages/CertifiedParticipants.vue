@@ -10,6 +10,7 @@
 		:has-next-page="participants.hasNextPage"
 		row-key="key"
 		v-model:page-length="pageLength"
+		:page-length-selector="false"
 		empty-name="Certified Members"
 		empty-icon="lucide-badge-check"
 		@load-more="participants.next()"
@@ -143,7 +144,6 @@ import ClearableCombobox from '@/components/Controls/ClearableCombobox.vue'
 import ToggleFilter from '@/components/Controls/ToggleFilter.vue'
 import { computed, inject, onMounted, ref } from 'vue'
 import { sessionStore } from '../stores/session'
-import { useRouter } from 'vue-router'
 import UserAvatar from '@/components/UserAvatar.vue'
 import ListPage from '@/components/Layouts/ListPage.vue'
 import BackButton from '@/components/BackButton.vue'
@@ -158,13 +158,8 @@ const { brand } = sessionStore()
 const memberCount = ref(0)
 const dayjs = inject('$dayjs')
 const user = inject('$user')
-const router = useRouter()
 
 onMounted(() => {
-	if (!user.data) {
-		router.push({ name: 'Courses' })
-		return
-	}
 	setFiltersFromQuery()
 	updateParticipants()
 })

@@ -8,35 +8,44 @@
 			<div class="text-3xl-semibold text-ink-gray-9 mb-4">
 				{{ priceLabel }}
 			</div>
+			<div
+				v-if="
+					!readOnlyMode &&
+					course.data?.access_expires_on &&
+					!needsUpgrade
+				"
+				class="-mt-2 mb-4 text-[13px] font-medium text-[#57708F]"
+			>
+				{{ __('Access valid until {0}').format(dayjs(course.data.access_expires_on).format('DD MMM YYYY')) }}
+			</div>
 			<div v-if="!readOnlyMode">
-				<div v-if="course.data?.membership" class="space-y-2 mb-8">
-					<router-link
-						:to="{
-							name: 'Lesson',
-							params: {
-								courseName: course.data?.name,
-								chapterNumber: course?.data?.current_lesson
-									? course?.data?.current_lesson.split('-')[0]
-									: 1,
-								lessonNumber: course?.data?.current_lesson
-									? course?.data?.current_lesson.split('-')[1]
-									: 1,
-							},
-						}"
-					>
-						<Button variant="solid" size="md" class="w-full">
-							<template #prefix>
-								<span class="lucide-book-text size-4" />
-							</template>
-							<span>
-								{{ __('Continue Learning') }}
-							</span>
-						</Button>
-					</router-link>
-					<CertificationLinks :courseName="course.data.name" class="w-full" />
-				</div>
+<div v-if="course.data?.membership" class="space-y-2 mb-8">
 				<router-link
-					v-else-if="course.data?.paid_course && !isAdmin"
+					v-if="!needsUpgrade"
+					:to="{
+						name: 'Lesson',
+						params: {
+							courseName: course.data?.name,
+							chapterNumber: course?.data?.current_lesson
+								? course?.data?.current_lesson.split('-')[0]
+								: 1,
+							lessonNumber: course?.data?.current_lesson
+								? course?.data?.current_lesson.split('-')[1]
+								: 1,
+						},
+					}"
+				>
+					<Button variant="solid" size="md" class="w-full">
+						<template #prefix>
+							<span class="lucide-book-text size-4" />
+						</template>
+						<span>
+							{{ __('Continue Learning') }}
+						</span>
+					</Button>
+				</router-link>
+				<router-link
+					v-if="needsUpgrade"
 					:to="{
 						name: 'Billing',
 						params: {
@@ -45,15 +54,40 @@
 						},
 					}"
 				>
-					<Button variant="solid" size="md" class="w-full mb-8">
+					<Button variant="solid" theme="cyan" size="md" class="w-full">
 						<template #prefix>
-							<span class="lucide-credit-card size-4" />
+							<span class="lucide-lock size-4" />
 						</template>
 						<span>
-							{{ __('Buy this course') }}
+							{{ upgradeLabel }}
 						</span>
 					</Button>
 				</router-link>
+				<CertificationLinks :courseName="course.data.name" class="w-full" />
+			</div>
+			<router-link
+				v-else-if="
+					(course.data?.paid_course ||
+						course.data?.course_type === 'Paid') &&
+					!isAdmin
+				"
+				:to="{
+					name: 'Billing',
+					params: {
+						type: 'course',
+						name: course.data.name,
+					},
+				}"
+			>
+				<Button variant="solid" size="md" class="w-full mb-8">
+					<template #prefix>
+						<span class="lucide-credit-card size-4" />
+					</template>
+					<span>
+						{{ __('Buy this course') }}
+					</span>
+				</Button>
+			</router-link>
 				<Badge
 					v-else-if="course.data?.disable_self_learning && !isAdmin"
 					theme="blue"
@@ -158,6 +192,7 @@ import type {
 
 const router = useRouter()
 const user = inject<SessionUser>('$user')!
+const dayjs = inject<any>('$dayjs')
 const readOnlyMode = (window as Window & { read_only_mode?: boolean })
 	.read_only_mode
 const { capture } = useTelemetry()
@@ -218,7 +253,12 @@ const is_instructor = (): boolean => {
 }
 
 const priceLabel = computed<string>(() => {
-	if (props.course.data?.paid_course) return props.course.data?.price || ''
+	if (
+		props.course.data?.paid_course ||
+		props.course.data?.course_type === 'Featured' ||
+		props.course.data?.course_type === 'Paid'
+	)
+		return props.course.data?.price || ''
 	return __('Free')
 })
 
@@ -243,8 +283,31 @@ const hasCourseStats = computed<boolean>(() =>
 const canGetCertificate = computed<boolean>(() => {
 	return Boolean(
 		props.course.data?.enable_certification &&
-			(props.course.data?.membership?.progress ?? 0) >= 100
+			(props.course.data?.membership?.progress ?? 0) >= 100 &&
+			(props.course.data?.has_full_access ?? true)
 	)
+})
+
+const needsUpgrade = computed<boolean>(() => {
+	return Boolean(
+		props.course.data?.membership &&
+			!props.course.data?.has_full_access &&
+			(props.course.data?.course_type === 'Featured' ||
+				props.course.data?.course_type === 'Paid' ||
+				props.course.data?.paid_course)
+	)
+})
+
+const upgradeLabel = computed<string>(() => {
+	if (!props.course.data?.course_type) return __('Buy this course')
+	const expiresOn = props.course.data?.access_expires_on
+	if (expiresOn && expiresOn < new Date().toISOString().slice(0, 10)) {
+		return __('Renew Access — Buy this course')
+	}
+	if (props.course.data.course_type === 'Featured') {
+		return __('Upgrade to Unlock Quizzes & Certification')
+	}
+	return __('Buy this course')
 })
 
 const certificate = createResource({

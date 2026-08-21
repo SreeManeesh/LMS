@@ -25,13 +25,20 @@ const { isMobile } = useScreenSize()
 const route = useRoute()
 const { settings } = useSettings()
 
+// Embedded mode: when the app runs inside an iframe (e.g. the DPDP portal),
+// drop the LMS sidebar so only the host application's sidebar shows.
+const embedded = window.self !== window.top
+
 // Derive the layout from the current route, not a navigation guard. Flipping it
 // in beforeEach swaps the layout the instant a navigation starts — before a lazy
 // route component resolves — which re-mounts <router-view> while the old page is
 // still showing, flashing it back into view. A route-driven computed changes in
 // the same tick as the route, so the swap and the page change happen together.
 const noSidebar = computed(
-	() => Boolean(route.query.fromLesson) || route.path === '/persona'
+	() =>
+		Boolean(route.query.fromLesson) ||
+		route.path === '/persona' ||
+		embedded
 )
 
 const Layout = computed(() => {
