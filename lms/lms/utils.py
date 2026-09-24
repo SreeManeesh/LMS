@@ -1197,6 +1197,8 @@ def get_course_fields():
 		"currency",
 		"amount_usd",
 		"enable_certification",
+		"license",
+		"license_url",
 		"lessons",
 		"enrollments",
 		"rating",
@@ -1322,6 +1324,8 @@ def get_outline_chapter(course: str) -> list:
 			CourseChapter.is_scorm_package.as_("is_scorm_package"),
 			CourseChapter.launch_file.as_("launch_file"),
 			CourseChapter.scorm_package.as_("scorm_package"),
+			CourseChapter.is_group.as_("is_group"),
+			CourseChapter.parent_chapter.as_("parent_chapter"),
 		)
 		.where(ChapterReference.parent == course)
 		.orderby(ChapterReference.idx)
@@ -1349,6 +1353,7 @@ def get_outline_lessons(chapter_names: list) -> list:
 			CourseLesson.file_type.as_("file_type"),
 			CourseLesson.course.as_("course"),
 			CourseLesson.chapter.as_("chapter"),
+			CourseLesson.parent_lesson.as_("parent_lesson"),
 		)
 		.where(LessonReference.parent.isin(chapter_names))
 		.orderby(LessonReference.idx)
@@ -1388,7 +1393,11 @@ def build_outline(
 	chapters: list, lesson_rows: list, files_by_name: dict, completed: set, progress: bool
 ) -> list:
 	chapter_idx_by_name = {c.name: c.idx for c in chapters}
-	lessons_by_chapter = {}
+
+	all_lessons_by_name = {}
+	top_lessons_by_chapter = {}
+	child_lessons_by_parent = {}
+
 	for lr in lesson_rows:
 		lesson = frappe._dict(
 			name=lr.name,
@@ -1401,13 +1410,37 @@ def build_outline(
 			file_type=lr.file_type,
 			course=lr.course,
 			chapter=lr.chapter,
-			number=f"{chapter_idx_by_name[lr.chapter_name]}-{lr.lesson_idx}",
+			chapter_name=lr.chapter_name,
+			lesson_idx=lr.lesson_idx,
+			parent_lesson=lr.parent_lesson,
+			units=[],
 		)
 		if progress:
 			lesson.is_complete = lr.name in completed
-		lessons_by_chapter.setdefault(lr.chapter_name, []).append(lesson)
+		all_lessons_by_name[lr.name] = lesson
 
-	outline = []
+	known_names = set(all_lessons_by_name.keys())
+	for lesson in all_lessons_by_name.values():
+		if lesson.parent_lesson and lesson.parent_lesson in known_names:
+			child_lessons_by_parent.setdefault(lesson.parent_lesson, []).append(lesson)
+		else:
+			top_lessons_by_chapter.setdefault(lesson.chapter_name, []).append(lesson)
+
+	lessons_by_chapter = {}
+	for ch_name, top_lessons in top_lessons_by_chapter.items():
+		ch_idx = chapter_idx_by_name.get(ch_name, 1)
+		for l_idx, top_l in enumerate(top_lessons, start=1):
+			top_l.number = f"{ch_idx}-{l_idx}"
+			top_l.idx = l_idx
+			units = child_lessons_by_parent.get(top_l.name, [])
+			for u_idx, unit in enumerate(units, start=1):
+				unit.number = f"{ch_idx}-{l_idx}-{u_idx}"
+				unit.idx = u_idx
+			top_l.units = units
+		lessons_by_chapter[ch_name] = top_lessons
+
+	# Create a dictionary of chapters
+	chapters_by_name = {}
 	for c in chapters:
 		chapter = frappe._dict(
 			name=c.name,
@@ -1417,10 +1450,23 @@ def build_outline(
 			scorm_package=c.scorm_package,
 			idx=c.idx,
 			lessons=lessons_by_chapter.get(c.name, []),
+			is_group=c.is_group,
+			parent_chapter=c.parent_chapter,
+			sub_chapters=[]
 		)
 		if c.is_scorm_package and c.scorm_package and c.scorm_package in files_by_name:
 			chapter.scorm_package = files_by_name[c.scorm_package]
-		outline.append(chapter)
+		chapters_by_name[c.name] = chapter
+
+	# Build tree
+	outline = []
+	for c in chapters:
+		chapter = chapters_by_name[c.name]
+		if chapter.parent_chapter and chapter.parent_chapter in chapters_by_name:
+			chapters_by_name[chapter.parent_chapter].sub_chapters.append(chapter)
+		else:
+			outline.append(chapter)
+			
 	return outline
 
 
@@ -2349,33 +2395,74 @@ def calculate_discount_amount(base_amount: float, coupon: dict) -> float:
 
 
 @frappe.whitelist()
-def get_lesson_creation_details(course: str, chapter: int, lesson: int) -> dict:
+def get_lesson_creation_details(course: str = None, chapter: int | str = None, lesson: int | str = None, lesson_name: str = None) -> dict:
 	frappe.only_for(["Moderator", "Course Creator"])
-	chapter_name = frappe.db.get_value("Chapter Reference", {"parent": course, "idx": chapter}, "chapter")
-	lesson_name = frappe.db.get_value("Lesson Reference", {"parent": chapter_name, "idx": lesson}, "lesson")
+	lesson_details = None
+	chapter_name = None
+
+	lesson_fields = [
+		"name",
+		"title",
+		"include_in_preview",
+		"body",
+		"content",
+		"instructor_notes",
+		"instructor_content",
+		"youtube",
+		"quiz_id",
+		"chapter",
+		"parent_lesson",
+	]
 
 	if lesson_name:
 		lesson_details = frappe.db.get_value(
 			"Course Lesson",
 			lesson_name,
-			[
-				"name",
-				"title",
-				"include_in_preview",
-				"body",
-				"content",
-				"instructor_notes",
-				"instructor_content",
-				"youtube",
-				"quiz_id",
-			],
+			lesson_fields,
 			as_dict=1,
 		)
+		if lesson_details and lesson_details.chapter:
+			chapter_name = lesson_details.chapter
+
+	if not lesson_details:
+		chapter_idx = cint(chapter) if chapter is not None else 0
+		if chapter_idx and course:
+			chapter_name = frappe.db.get_value("Chapter Reference", {"parent": course, "idx": chapter_idx}, "chapter")
+
+		resolved_lesson_name = None
+		if lesson is not None:
+			try:
+				lesson_idx = cint(lesson)
+				if lesson_idx and chapter_name:
+					resolved_lesson_name = frappe.db.get_value("Lesson Reference", {"parent": chapter_name, "idx": lesson_idx}, "lesson")
+			except Exception:
+				pass
+
+			if not resolved_lesson_name and frappe.db.exists("Course Lesson", str(lesson)):
+				resolved_lesson_name = str(lesson)
+
+		if resolved_lesson_name:
+			lesson_details = frappe.db.get_value(
+				"Course Lesson",
+				resolved_lesson_name,
+				lesson_fields,
+				as_dict=1,
+			)
+			if lesson_details and lesson_details.chapter and not chapter_name:
+				chapter_name = lesson_details.chapter
+
+	course_title = None
+	if course:
+		course_title = frappe.db.get_value("LMS Course", course, "title")
+	elif lesson_details and lesson_details.get("chapter"):
+		course_name = frappe.db.get_value("Course Chapter", lesson_details.chapter, "course")
+		if course_name:
+			course_title = frappe.db.get_value("LMS Course", course_name, "title")
 
 	return {
-		"course_title": frappe.db.get_value("LMS Course", course, "title"),
-		"chapter": frappe.db.get_value("Course Chapter", chapter_name, ["title", "name"], as_dict=True),
-		"lesson": lesson_details if lesson_name else None,
+		"course_title": course_title,
+		"chapter": frappe.db.get_value("Course Chapter", chapter_name, ["title", "name"], as_dict=True) if chapter_name else None,
+		"lesson": lesson_details if lesson_details else None,
 	}
 
 
@@ -3097,7 +3184,7 @@ def get_field_meta(doctype, fieldnames):
 
 def is_demo_course(course: str) -> bool:
 	title = frappe.db.get_value("LMS Course", course, "title")
-	return title == "A guide to Frappe Learning"
+	return title == "A guide to Proteccio Data"
 
 
 def sanitize_editorjs(raw):

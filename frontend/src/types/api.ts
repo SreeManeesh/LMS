@@ -81,6 +81,8 @@ export interface OutlineLesson {
 	number: string
 	icon?: string
 	is_complete?: boolean
+	parent_lesson?: string | null
+	units?: OutlineLesson[]
 }
 
 export interface OutlineChapter {
@@ -90,6 +92,8 @@ export interface OutlineChapter {
 	is_scorm_package?: 0 | 1
 	scorm_package?: { file_name: string; file_size: number } | null
 	lessons?: OutlineLesson[]
+	is_group?: boolean | number
+	sub_chapters?: OutlineChapter[]
 }
 
 export interface CertificationInfo {

@@ -5,14 +5,14 @@
 	>
 		<div
 			class="flex flex-col overflow-y-auto flex-1 min-h-0"
-			:class="sidebarStore.isSidebarCollapsed ? 'items-center' : ''"
 		>
 			<UserDropdown :isCollapsed="sidebarStore.isSidebarCollapsed" />
 			<div class="flex flex-col" v-if="sidebarSettings.data">
 				<div v-for="link in sidebarLinks" class="mx-2 my-2.5">
 					<div
 						v-if="!link.hideLabel"
-						class="mb-2 mt-3 flex cursor-pointer gap-1.5 px-1 text-base-medium text-white/50 transition-all duration-300 ease-in-out"
+						class="mb-2 mt-3 flex cursor-pointer gap-1.5 px-1 text-base-medium text-white/50 transition-all duration-300 ease-in-out overflow-hidden whitespace-nowrap"
+						:class="sidebarStore.isSidebarCollapsed ? 'opacity-0 w-0' : 'opacity-100'"
 					>
 						<span>{{ __(link.label) }}</span>
 					</div>
@@ -163,7 +163,7 @@
 			v-model="showHelpModal"
 			v-model:articles="articles"
 			appName="learning"
-			title="Frappe Learning"
+			title="Proteccio Data"
 			:logo="LMSLogo"
 			:afterSkip="(step) => capture('onboarding_step_skipped_' + step)"
 			:afterSkipAll="() => capture('onboarding_steps_skipped')"

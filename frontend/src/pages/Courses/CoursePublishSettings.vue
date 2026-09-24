@@ -152,6 +152,34 @@
 				</div>
 			</div>
 		</CollapsibleSection>
+
+		<CollapsibleSection :label="__('Licensing')">
+			<div class="flex flex-col gap-y-4">
+				<FormControl
+					v-model="doc.license"
+					type="select"
+					:label="__('License')"
+					:options="licenseOptions"
+					variant="outline"
+					@update:modelValue="markDirty()"
+				/>
+				<template v-if="doc.license === 'Custom' || doc.license_url">
+					<FormControl
+						v-model="doc.license_url"
+						type="text"
+						:label="__('License URL')"
+						:description="
+							__(
+								'Link to the license text. Required when the license is Custom.'
+							)
+						"
+						:placeholder="__('https://example.com/license')"
+						variant="outline"
+						@change="markDirty()"
+					/>
+				</template>
+			</div>
+		</CollapsibleSection>
 	</div>
 
 	<NewMemberModal
@@ -198,6 +226,18 @@ import type { CourseFormContext, Resource } from '@/types'
 
 const { resource, markDirty } = inject<CourseFormContext>('courseForm')!
 const dayjs = inject('$dayjs') as typeof import('dayjs')
+
+const licenseOptions = [
+	{ label: 'All Rights Reserved', value: 'All Rights Reserved' },
+	{ label: 'CC BY', value: 'CC BY' },
+	{ label: 'CC BY-SA', value: 'CC BY-SA' },
+	{ label: 'CC BY-NC', value: 'CC BY-NC' },
+	{ label: 'CC BY-NC-SA', value: 'CC BY-NC-SA' },
+	{ label: 'CC BY-ND', value: 'CC BY-ND' },
+	{ label: 'CC BY-NC-ND', value: 'CC BY-NC-ND' },
+	{ label: 'Public Domain', value: 'Public Domain' },
+	{ label: 'Custom', value: 'Custom' },
+]
 
 const settingsStore = useSettings()
 // Only block when we positively know the app is missing; if settings haven't

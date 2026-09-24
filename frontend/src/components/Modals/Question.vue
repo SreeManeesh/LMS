@@ -36,13 +36,13 @@
 							:label="__('Type')"
 							v-model="question.type"
 							type="select"
-							:options="['Choices', 'User Input', 'Open Ended']"
+							:options="['Choices', 'Dropdown', 'User Input', 'Numeric Input', 'Open Ended']"
 							class="pb-2"
 							:required="true"
 						/>
 					</div>
 					<div
-						v-if="question.type == 'Choices'"
+						v-if="['Choices', 'Dropdown'].includes(question.type)"
 						class="text-base-semibold text-ink-gray-9 mb-5 mt-10"
 					>
 						{{ __('Options') }}
@@ -54,7 +54,7 @@
 						{{ __('Possibilities') }}
 					</div>
 					<div
-						v-if="question.type == 'Choices'"
+						v-if="['Choices', 'Dropdown'].includes(question.type)"
 						class="grid grid-cols-2 gap-x-8 gap-y-4"
 					>
 						<div
@@ -92,7 +92,7 @@
 							/>
 						</div>
 					</div>
-					<div v-if="question.type == 'Choices'" class="mt-4">
+					<div v-if="['Choices', 'Dropdown'].includes(question.type)" class="mt-4">
 						<Button
 							v-if="visibleOptionCount < MAX_OPTIONS"
 							@click="addOption()"
@@ -136,6 +136,25 @@
 								</template>
 								{{ __('Add Possibility') }}
 							</Button>
+						</div>
+					</div>
+					<div v-else-if="question.type == 'Numeric Input'">
+						<div class="text-base-semibold text-ink-gray-9 mb-5 mt-5">
+							{{ __('Numeric Answer') }}
+						</div>
+						<div class="grid grid-cols-2 gap-x-8 gap-y-4 py-2">
+							<FormControl
+								v-model="question.answer"
+								:label="__('Answer')"
+								type="number"
+								:required="true"
+							/>
+							<FormControl
+								v-model="question.tolerance"
+								:label="__('Tolerance')"
+								type="number"
+								:description="__('Accepted deviation from the answer. 0 means an exact match.')"
+							/>
 						</div>
 					</div>
 				</div>
@@ -184,6 +203,8 @@ const question = reactive({
 	question: '',
 	type: 'Choices',
 	marks: 1,
+	answer: null,
+	tolerance: 0,
 })
 
 const MAX_OPTIONS = 10
@@ -255,6 +276,8 @@ watch(show, () => {
 			question.question = ''
 			question.marks = 1
 			question.type = 'Choices'
+			question.answer = null
+			question.tolerance = 0
 			existingQuestion.question = ''
 			existingQuestion.marks = 1
 			chooseFromExisting.value = false

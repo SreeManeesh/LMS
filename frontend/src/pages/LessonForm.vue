@@ -1,9 +1,6 @@
 <template>
-	<div class="py-6 sm:py-10">
-		<!-- `mx-10 px-20` left a 390px phone a 150px content well, so the lesson
-		     title wrapped to four lines. It never overflowed, which is why sweeps
-		     passed it. -->
-		<div class="mx-0 space-y-6 px-4 sm:mx-10 sm:px-20">
+	<div class="py-4 sm:py-6">
+		<div class="mx-auto max-w-4xl space-y-5 px-4 sm:px-6">
 			<!-- A full-width settings row costs a phone more than it earns, so the
 			     lesson's settings collapse behind a chip and open in a sheet. The
 			     desk keeps them inline where there is room. -->
@@ -14,7 +11,7 @@
 				@click="showLessonDetails = true"
 			>
 				<span class="lucide-pencil size-3.5" />
-				{{ __('Lesson details') }}
+				{{ isUnit ? __('Unit details') : __('Lesson details') }}
 			</button>
 
 			<div v-else class="flex items-center justify-between gap-3">
@@ -39,7 +36,7 @@
 				</div>
 			</div>
 
-			<BottomSheet v-model="showLessonDetails" :title="__('Lesson details')">
+			<BottomSheet v-model="showLessonDetails" :title="isUnit ? __('Unit details') : __('Lesson details')">
 				<div class="px-3 pb-2">
 					<div class="flex items-start justify-between gap-4 py-3">
 						<div class="min-w-0">
@@ -69,8 +66,8 @@
 			<textarea
 				ref="titleRef"
 				v-model="lesson.title"
-				:placeholder="__('Lesson title')"
-				:aria-label="__('Lesson title')"
+				:placeholder="isUnit ? __('Unit title') : __('Lesson title')"
+				:aria-label="isUnit ? __('Unit title') : __('Lesson title')"
 				rows="1"
 				class="lesson-title block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-2xl font-bold leading-tight text-ink-gray-9 placeholder:text-ink-gray-4 focus:outline-none focus:ring-0"
 				@input="onTitleInput"
@@ -212,6 +209,10 @@ const props = defineProps({
 		type: String,
 		required: true,
 	},
+	lessonName: {
+		type: String,
+		default: null,
+	},
 })
 
 const isDirty = ref(false)
@@ -230,10 +231,15 @@ function markDirty({ fromTitle = false } = {}) {
 	if (!fromTitle) captureEditors()
 }
 
+const isUnit = computed(() =>
+	Boolean(lessonDetails.data?.lesson?.parent_lesson)
+)
+
 defineExpose({
 	saveLesson,
 	markDeleted,
 	isDirty,
+	isUnit,
 	lessonHasVideo: () => lessonHasVideo.value,
 	lessonName: () => lessonDetails.data?.lesson?.name,
 	lessonTitle: () => lesson.title,
@@ -274,6 +280,7 @@ const lessonDetails = createResource({
 		course: props.courseName,
 		chapter: props.chapterNumber,
 		lesson: props.lessonNumber,
+		lesson_name: props.lessonName,
 	},
 	auto: true,
 	onSuccess(data) {
@@ -505,6 +512,9 @@ const editCurrentLesson = (isRetry = false) => {
 				},
 				onSuccess() {
 					isDirty.value = false
+					toast.success(
+						isUnit.value ? __('Unit updated successfully') : __('Lesson updated successfully')
+					)
 					emit('saved', {
 						name: lessonDetails.data.lesson.name,
 						title: lesson.title,
@@ -535,6 +545,7 @@ const resolveLessonName = () =>
 		course: props.courseName,
 		chapter: props.chapterNumber,
 		lesson: props.lessonNumber,
+		lesson_name: props.lessonName || lessonDetails.data?.lesson?.name,
 	})
 		.then((data) => {
 			const name = data?.lesson?.name

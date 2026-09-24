@@ -38,6 +38,12 @@
 				>
 					{{ tag }}
 				</div>
+				<div
+					v-if="course.license && course.license !== 'All Rights Reserved'"
+					class="text-xs border bg-surface-base text-ink-gray-9 px-2 py-0.5 rounded-md mb-1 me-1"
+					>
+						{{ course.license }}
+					</div>
 			</div>
 			<div
 				v-if="!course.image"

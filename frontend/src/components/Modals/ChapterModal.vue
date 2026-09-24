@@ -22,6 +22,12 @@
 				/>
 				<BooleanSwitch
 					size="sm"
+					:label="__('Is Section')"
+					:description="__('Enable this if you want to add sub-sections instead of lessons.')"
+					v-model="chapter.is_group"
+				/>
+				<BooleanSwitch
+					size="sm"
 					:label="__('SCORM Package')"
 					:description="
 						__(
@@ -97,6 +103,7 @@ interface ChapterForm {
 	title: string
 	is_scorm_package: 0 | 1
 	scorm_package: ScormPackage
+	is_group: 0 | 1
 }
 
 const show = defineModel<boolean>()
@@ -108,12 +115,14 @@ const { updateOnboardingStep } = useOnboarding('learning')
 const props = defineProps<{
 	course: string
 	chapterDetail?: ChapterDetailInput | null
+	parentChapter?: string
 }>()
 
 const chapter = reactive<ChapterForm>({
 	title: '',
 	is_scorm_package: 0,
 	scorm_package: null,
+	is_group: 0,
 })
 
 const chapterResource = createResource({
@@ -125,6 +134,8 @@ const chapterResource = createResource({
 			is_scorm_package: chapter.is_scorm_package,
 			scorm_package: chapter.scorm_package,
 			name: props.chapterDetail?.name,
+			parent_chapter: props.parentChapter,
+			is_group: chapter.is_group,
 		}
 	},
 })
@@ -170,6 +181,7 @@ const cleanChapter = () => {
 	chapter.title = ''
 	chapter.is_scorm_package = 0
 	chapter.scorm_package = null
+	chapter.is_group = 0
 }
 
 const editChapter = (close: () => void) => {
@@ -197,6 +209,7 @@ watch(
 		chapter.title = newChapter?.title ?? ''
 		chapter.is_scorm_package = (newChapter?.is_scorm_package ?? 0) as 0 | 1
 		chapter.scorm_package = (newChapter?.scorm_package ?? null) as ScormPackage
+		chapter.is_group = (newChapter?.is_group ?? 0) as 0 | 1
 	}
 )
 

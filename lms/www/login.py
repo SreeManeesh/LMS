@@ -38,6 +38,9 @@ def get_context(context):
 	context["custom_signup_content"] = frappe.db.get_single_value(
 		"LMS Settings", "custom_signup_content"
 	)
+	context["allow_guest_access"] = frappe.db.get_single_value(
+		"LMS Settings", "allow_guest_access"
+	)
 
 	return context
 

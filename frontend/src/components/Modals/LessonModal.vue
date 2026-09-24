@@ -40,6 +40,7 @@ const props = defineProps<{
 	chapterName: string
 	lessonIdx: number
 	lessonDetail?: LessonDetail | null
+	parentLesson?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -58,9 +59,13 @@ const lesson = reactive<LessonForm>({
 })
 
 const isEdit = computed<boolean>(() => Boolean(props.lessonDetail?.name))
-const dialogTitle = computed<string>(() =>
-	isEdit.value ? __('Edit lesson') : __('New lesson')
-)
+const isUnit = computed<boolean>(() => Boolean(props.parentLesson))
+const dialogTitle = computed<string>(() => {
+	if (isUnit.value) {
+		return isEdit.value ? __('Edit unit') : __('New unit')
+	}
+	return isEdit.value ? __('Edit lesson') : __('New lesson')
+})
 
 const fetchLesson = createResource({
 	url: 'frappe.client.get_value',
@@ -98,6 +103,7 @@ const insertLesson = createResource({
 			chapter: props.chapterName,
 			title: lesson.title,
 			include_in_preview: lesson.include_in_preview,
+			parent_lesson: props.parentLesson || undefined,
 		},
 	}),
 })

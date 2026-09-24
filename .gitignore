@@ -15,3 +15,16 @@ lms/www/lms.html
 lms/www/_lms.html
 frappe-ui
 frappe-semgrep-rules
+
+# local dev artifacts / logs / secrets
+sites/
+*.log
+docker_ps.txt
+frappe_logs.txt
+frontend/.yarn/
+frontend/start-dev.sh
+frontend/vite.config.js.timestamp-*.mjs
+frontend/public/modules/
+lms/public/modules/
+start.bat
+start.sh

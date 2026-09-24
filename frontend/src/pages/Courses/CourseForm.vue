@@ -9,14 +9,20 @@
 	     started. Everything responsive here hangs off `md`, the width at which
 	     the columns actually split — a narrower cutoff would leave a band where
 	     the panes are stacked but still scroll independently. -->
-	<div v-else class="grid grid-cols-1 flex-1 md:min-h-0 md:grid-cols-[70%,30%]">
-		<div class="space-y-8 p-5 md:overflow-y-auto">
+	<div v-else class="grid grid-cols-1 flex-1 lg:min-h-0 lg:grid-cols-[1fr_340px] xl:grid-cols-[1fr_380px] divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
+		<div class="space-y-6 p-6 sm:p-8 max-w-4xl lg:overflow-y-auto">
 			<CourseDetailsSection />
 			<CourseOverviewSection />
 		</div>
 		<aside
-			class="border-t md:overflow-y-auto md:border-s md:border-t-0 md:px-3"
+			class="bg-slate-50/50 p-5 sm:p-6 lg:overflow-y-auto space-y-5"
 		>
+			<div class="flex items-center gap-2 pb-3 border-b border-slate-200">
+				<span class="lucide-sliders size-4 text-[#123B75]" />
+				<span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+					{{ __('Publishing & Access') }}
+				</span>
+			</div>
 			<CoursePublishSettings />
 		</aside>
 	</div>

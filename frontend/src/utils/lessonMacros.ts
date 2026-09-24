@@ -124,6 +124,15 @@ export function convertBodyToBlocks(lessonData: LessonBodyData): EditorBlock[] {
 					embed: embed.split('|||')[1],
 				},
 			})
+		} else if (block.includes('{{ Interactive')) {
+			let url = getMacroArg(block) ?? ''
+			blocks.push({
+				type: 'embed',
+				data: {
+					service: 'interactive',
+					embed: url,
+				},
+			})
 		} else if (block.includes('![]')) {
 			let image = block.match(/\((.*?)\)/)?.[1] ?? ''
 			blocks.push({

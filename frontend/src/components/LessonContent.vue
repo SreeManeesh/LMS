@@ -67,6 +67,15 @@
 				:title="__('Embedded content')"
 				frameborder="0"
 				allowfullscreen
+			></iframe>
+		</div>
+		<div v-else-if="block.includes('{{ Interactive')">
+			<iframe
+				class="w-full min-h-[820px] rounded-xl border border-[#dde5ed] shadow-xs bg-white"
+				:src="getId(block)"
+				:title="__('Interactive lesson content')"
+				frameborder="0"
+				allowfullscreen
 			>
 			</iframe>
 		</div>

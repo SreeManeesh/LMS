@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 
 import frappe
@@ -251,7 +251,7 @@ DEMO_PROGRAMS = [
 
 DEMO_BATCHES = [
 	{
-		"title": "Website Compliance — July Cohort",
+		"title": "Website Compliance - July Cohort",
 		"description": "Live weekday sessions for the Website Compliance Specialist course.",
 		"batch_details": "Classes run Monday to Friday. Recordings stay available for a week after each session.",
 		"category": "Web Compliance",
@@ -268,7 +268,7 @@ DEMO_BATCHES = [
 		"students": ["demo.alice@example.com", "demo.bob@example.com"],
 	},
 	{
-		"title": "DPO Preparation — Weekend Batch",
+		"title": "DPO Preparation - Weekend Batch",
 		"description": "Weekend classes for the Data Protection Officer course.",
 		"batch_details": "Saturdays and Sundays from 3 PM to 5 PM.",
 		"category": "Data Privacy",
@@ -353,17 +353,17 @@ DEMO_ENROLLMENTS = [
 ]
 
 OLD_COURSE_TITLES = [
-	"A guide to Frappe Learning",
+	"A guide to Proteccio Data",
 	"Complete Web Development Bootcamp",
 	"Python for Data Science",
 	"UI/UX Design Fundamentals",
 ]
 
-OLD_BATCH_TITLES = ["Web Dev Bootcamp — July Cohort", "Data Science — Weekend Batch"]
+OLD_BATCH_TITLES = ["Web Dev Bootcamp - July Cohort", "Data Science - Weekend Batch"]
 
 OLD_PROGRAM_TITLES = ["Full-Stack Web Development Path", "Data Science Career Track"]
 
-OLD_QUIZ_TITLES = ["Web Development Basics Quiz", "Python Data Science Quiz", "Design Principles Quiz", "Quiz Time", "Do you know Frappe Learning?"]
+OLD_QUIZ_TITLES = ["Web Development Basics Quiz", "Python Data Science Quiz", "Design Principles Quiz", "Quiz Time", "Do you know Proteccio Data?"]
 
 OLD_ASSIGNMENT_TITLES = ["Build a Personal Portfolio Page", "Python Data Analysis Task", "Design a Mobile App Screen"]
 

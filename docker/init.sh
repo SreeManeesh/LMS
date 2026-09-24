@@ -1,4 +1,4 @@
-#!bin/bash
+#!/bin/bash
 
 if [ -d "/home/frappe/frappe-bench/apps/frappe" ]; then
     echo "Bench already exists, skipping init"
@@ -42,6 +42,9 @@ bench new-site lms.localhost \
 bench --site lms.localhost install-app payments
 bench --site lms.localhost install-app lms
 bench --site lms.localhost set-config developer_mode 1
+bench --site lms.localhost execute frappe.client.set_value --args "['LMS Settings', 'LMS Settings', 'allow_guest_access', 0]"
+bench --site lms.localhost execute frappe.client.set_value --args "['Website Settings', 'Website Settings', 'home_page', 'login']"
+bench --site lms.localhost execute frappe.client.set_value --args "['System Settings', 'System Settings', 'default_app', 'lms']"
 bench --site lms.localhost clear-cache
 bench use lms.localhost
 

@@ -122,7 +122,7 @@ TRIGGERS = [
 def get_provider() -> dict:
 	return {
 		"name": "LMS",
-		"label": "Frappe Learning",
+		"label": "Proteccio Data",
 		"rule_types": RULE_TYPES,
 		"evaluate": evaluate,
 		"triggers": TRIGGERS,

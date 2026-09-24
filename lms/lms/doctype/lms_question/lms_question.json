@@ -73,7 +73,22 @@
   "possibility_7",
   "possibility_8",
   "possibility_9",
-  "possibility_10"
+  "possibility_10",
+  "section_break_numeric",
+  "answer",
+  "column_break_numeric",
+  "tolerance",
+  "section_break_hf",
+  "hints",
+  "correct_feedback",
+  "incorrect_feedback",
+  "final_feedback",
+  "column_break_hf",
+  "max_attempts",
+  "marks",
+  "section_break_config",
+  "image",
+  "config"
  ],
  "fields": [
   {
@@ -87,7 +102,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Type",
-   "options": "Choices\nUser Input\nOpen Ended"
+   "options": "Choices\nUser Input\nNumeric Input\nDropdown\nOpen Ended\nBlank Common Problem\nMultiple Select\nText Input\nAdaptive Hint Problem\nDrag and Drop\nImage Mapped Input\nMath Expression Input\nStaff Graded Points\nCustom JavaScript\nCustom Python\nCircuit Schematic Builder"
   },
   {
    "default": "0",
@@ -407,6 +422,92 @@
    "fieldname": "possibility_10",
    "fieldtype": "Small Text",
    "label": "Possible Answer 10"
+  },
+  {
+   "depends_on": "eval:doc.type == \"Numeric Input\"",
+   "fieldname": "section_break_numeric",
+   "fieldtype": "Section Break"
+  },
+  {
+   "description": "The expected numerical answer.",
+   "fieldname": "answer",
+   "fieldtype": "Float",
+   "label": "Answer",
+   "mandatory_depends_on": "eval:doc.type == \"Numeric Input\""
+  },
+  {
+   "fieldname": "column_break_numeric",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "Accepted deviation from the answer. 0 means an exact match.",
+   "fieldname": "tolerance",
+   "fieldtype": "Float",
+   "label": "Tolerance (±)"
+  },
+  {
+   "fieldname": "section_break_hf",
+   "fieldtype": "Section Break",
+   "label": "Hints and Feedback"
+  },
+  {
+   "description": "Each line shown in order after an incorrect attempt while attempts remain.",
+   "fieldname": "hints",
+   "fieldtype": "Text",
+   "label": "Adaptive Hints (one per line)"
+  },
+  {
+   "fieldname": "correct_feedback",
+   "fieldtype": "Small Text",
+   "label": "Correct Feedback"
+  },
+  {
+   "fieldname": "incorrect_feedback",
+   "fieldtype": "Small Text",
+   "label": "Incorrect Feedback"
+  },
+  {
+   "description": "Shown after the last hint is exhausted.",
+   "fieldname": "final_feedback",
+   "fieldtype": "Small Text",
+   "label": "Final Feedback"
+  },
+  {
+   "fieldname": "column_break_hf",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "description": "0 = unlimited retries per student.",
+   "fieldname": "max_attempts",
+   "fieldtype": "Int",
+   "label": "Maximum Attempts"
+  },
+  {
+   "default": "1",
+   "fieldname": "marks",
+   "fieldtype": "Int",
+   "label": "Marks"
+  },
+  {
+   "depends_on": "eval:['Drag and Drop','Image Mapped Input','Math Expression Input','Custom JavaScript','Custom Python','Circuit Schematic Builder'].includes(doc.type)",
+   "fieldname": "section_break_config",
+   "fieldtype": "Section Break",
+   "label": "Advanced Configuration"
+  },
+  {
+   "depends_on": "eval:doc.type == \"Image Mapped Input\"",
+   "fieldname": "image",
+   "fieldtype": "Attach",
+   "label": "Image"
+  },
+  {
+   "description": "Type-specific JSON configuration (groups/mapping for drag and drop, regions for image map, accepted expressions for math input, etc.).",
+   "fieldname": "config",
+   "fieldtype": "Code",
+   "label": "Config (JSON)",
+   "options": "JSON"
   }
  ],
  "grid_page_length": 50,

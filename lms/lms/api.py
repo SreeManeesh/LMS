@@ -893,8 +893,8 @@ def delete_lesson(lesson: str, chapter: str):
 
 
 @frappe.whitelist()
-def create_lesson(chapter: str) -> str:
-	"""Create a draft "Untitled lesson" appended to the chapter, atomically via add_lesson() (inserts the Course Lesson + its Lesson Reference in one request that rolls back together; returns the new docname)."""
+def create_lesson(chapter: str, parent_lesson: str = None) -> str:
+	"""Create a draft "Untitled lesson" or "Untitled unit" appended to the chapter, atomically via add_lesson()."""
 	course = frappe.db.get_value("Course Chapter", chapter, "course")
 	if not course:
 		frappe.throw(_("Invalid chapter."))
@@ -902,7 +902,8 @@ def create_lesson(chapter: str) -> str:
 		frappe.throw(_("You do not have permission to add a lesson."), frappe.PermissionError)
 
 	idx = frappe.db.count("Lesson Reference", {"parent": chapter}) + 1
-	return add_lesson(_("Untitled lesson"), chapter, course, idx)
+	title = _("Untitled unit") if parent_lesson else _("Untitled lesson")
+	return add_lesson(title, chapter, course, idx, parent_lesson=parent_lesson)
 
 
 @frappe.whitelist()
@@ -1577,7 +1578,7 @@ def give_discussions_permission():
 
 @frappe.whitelist()
 def upsert_chapter(
-	title: str, course: str, is_scorm_package: bool, scorm_package: dict = None, name: str = None
+	title: str, course: str, is_scorm_package: bool, scorm_package: dict = None, name: str = None, is_group: bool = False, parent_chapter: str = None
 ):
 	if not isinstance(title, str):
 		frappe.throw(_("title must be a string"))
@@ -1589,7 +1590,7 @@ def upsert_chapter(
 	if not can_modify_course(course):
 		frappe.throw(_("You do not have permission to modify this chapter."), frappe.PermissionError)
 
-	values = frappe._dict({"title": title, "course": course, "is_scorm_package": is_scorm_package})
+	values = frappe._dict({"title": title, "course": course, "is_scorm_package": is_scorm_package, "is_group": int(is_group), "parent_chapter": parent_chapter})
 
 	if is_scorm_package:
 		scorm_package = frappe._dict(scorm_package or {})
@@ -1730,13 +1731,14 @@ def get_launch_file(extract_path: str):
 	return launch_file
 
 
-def add_lesson(title: str, chapter: str, course: str, idx: int):
+def add_lesson(title: str, chapter: str, course: str, idx: int, parent_lesson: str = None):
 	lesson = frappe.new_doc("Course Lesson")
 	lesson.update(
 		{
 			"title": title,
 			"chapter": chapter,
 			"course": course,
+			"parent_lesson": parent_lesson,
 		}
 	)
 	lesson.insert()
@@ -2404,7 +2406,7 @@ def get_progress_distribution(progressList: list):
 
 @frappe.whitelist(allow_guest=True)
 def get_pwa_manifest():
-	title = frappe.db.get_single_value("Website Settings", "app_name") or "Frappe Learning"
+	title = frappe.db.get_single_value("Website Settings", "app_name") or "Proteccio Data"
 	banner_image = frappe.db.get_single_value("Website Settings", "banner_image")
 
 	manifest = {
@@ -2980,11 +2982,11 @@ def get_badges(member: str):
 @frappe.whitelist()
 def clear_demo_data():
 	frappe.only_for("Moderator")
-	quiz_title = "Do you know Frappe Learning?"
+	quiz_title = "Do you know Proteccio Data?"
 	if frappe.db.exists("LMS Quiz", {"title": quiz_title}):
 		frappe.db.delete("LMS Quiz", {"title": quiz_title})
 
-	demo_course = frappe.get_all("LMS Course", {"title": "A guide to Frappe Learning"}, pluck="name")
+	demo_course = frappe.get_all("LMS Course", {"title": "A guide to Proteccio Data"}, pluck="name")
 
 	if len(demo_course):
 		delete_course(demo_course[0])
@@ -3303,3 +3305,103 @@ def get_schedule_calendar_events():
 		"timetable": timetable,
 		"upcoming_courses": upcoming_courses,
 	}
+
+
+def _can_view_course_updates(course: str) -> bool:
+	"""Course updates are visible to the course team and to members of the
+	course; published courses are visible to everyone logged in."""
+	if frappe.session.user == "Guest":
+		return False
+	if can_modify_course(course):
+		return True
+	published = frappe.db.get_value("LMS Course", course, "published")
+	if published:
+		return True
+	return bool(
+		frappe.db.exists(
+			"LMS Enrollment", {"course": course, "member": frappe.session.user}
+		)
+	)
+
+
+@frappe.whitelist()
+def get_course_updates(course: str):
+	"""Latest updates/announcements for a course. Pinned updates come first,
+	then newest first."""
+	if not _can_view_course_updates(course):
+		frappe.throw(
+			_("You do not have permission to view updates for this course."),
+			frappe.PermissionError,
+		)
+
+	updates = frappe.get_all(
+		"LMS Course Update",
+		filters={"course": course},
+		fields=[
+			"name",
+			"title",
+			"message",
+			"pinned",
+			"published_on",
+			"creation",
+			"owner",
+		],
+		order_by="pinned desc, published_on desc, creation desc",
+	)
+
+	for update in updates:
+		update.sender_full_name = frappe.db.get_value(
+			"User", update.owner, "full_name"
+		) or update.owner
+		update.sender_image = frappe.db.get_value("User", update.owner, "user_image")
+
+	return updates
+
+
+@frappe.whitelist()
+def save_course_update(course: str, title: str, message: str, pinned: int = 0, name: str | None = None):
+	"""Create or update a course-level update. Only the course team and
+	moderators can manage updates."""
+	if not can_modify_course(course):
+		frappe.throw(
+			_("You do not have permission to manage updates for this course."),
+			frappe.PermissionError,
+		)
+
+	if not title or not str(title).strip():
+		frappe.throw(_("Title is required for a course update."))
+	message = sanitize_html(message or "")
+	if not message.strip():
+		frappe.throw(_("Message is required for a course update."))
+
+	if name:
+		doc = frappe.get_doc("LMS Course Update", name)
+		if doc.course != course:
+			frappe.throw(
+				_("This update does not belong to the given course."),
+				frappe.PermissionError,
+			)
+	else:
+		doc = frappe.new_doc("LMS Course Update")
+		doc.course = course
+
+	doc.title = title
+	doc.message = message
+	doc.pinned = 1 if pinned else 0
+	doc.save(ignore_permissions=True)
+
+	return doc.name
+
+
+@frappe.whitelist()
+def delete_course_update(name: str):
+	"""Delete a course update. Restricted to the course team and moderators."""
+	doc = frappe.get_doc("LMS Course Update", name)
+	if not can_modify_course(doc.course):
+		frappe.throw(
+			_("You do not have permission to delete updates for this course."),
+			frappe.PermissionError,
+		)
+
+	frappe.delete_doc("LMS Course Update", name, ignore_permissions=True)
+	return name

@@ -9,6 +9,8 @@
  "engine": "InnoDB",
  "field_order": [
   "title",
+  "is_group",
+  "parent_chapter",
   "column_break_3",
   "course",
   "course_title",
@@ -37,6 +39,18 @@
    "in_list_view": 1,
    "label": "Title",
    "reqd": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "is_group",
+   "fieldtype": "Check",
+   "label": "Is Group"
+  },
+  {
+   "fieldname": "parent_chapter",
+   "fieldtype": "Link",
+   "label": "Parent Chapter",
+   "options": "Course Chapter"
   },
   {
    "fieldname": "column_break_3",

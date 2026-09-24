@@ -418,8 +418,8 @@
 		</div>
 
 		<p class="foot">
-			&copy; {{ frappe.utils.now_datetime().year }} {{ app_name }} &middot;
-			<a href="{{ lms_path }}">{{ _("Back to site") }}</a>
+			&copy; {{ frappe.utils.now_datetime().year }} {{ app_name }}{% if allow_guest_access %} &middot;
+			<a href="{{ lms_path }}">{{ _("Back to site") }}</a>{% endif %}
 		</p>
 	</main>
 

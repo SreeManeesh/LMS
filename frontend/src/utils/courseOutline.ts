@@ -7,21 +7,28 @@ export function findLessonNameByNumber(
 	number: string
 ): string | null {
 	for (const chapter of chapters ?? []) {
-		const lesson = chapter.lessons?.find((l) => l.number === number)
-		if (lesson) return lesson.name
+		for (const lesson of chapter.lessons ?? []) {
+			if (lesson.number === number) return lesson.name
+			for (const unit of lesson.units ?? []) {
+				if (unit.number === number) return unit.name
+			}
+		}
 	}
 	return null
 }
 
 export function lessonExistsByNumber(chapters: Chapters, number: string): boolean {
-	return !!(
-		number &&
-		chapters?.some((c) => c.lessons?.some((l) => l.number === number))
+	if (!number || !chapters) return false
+	return chapters.some((c) =>
+		c.lessons?.some((l) => l.number === number || l.units?.some((u) => u.number === number))
 	)
 }
 
 export function lessonExistsByName(chapters: Chapters, name: string): boolean {
-	return !!(name && chapters?.some((c) => c.lessons?.some((l) => l.name === name)))
+	if (!name || !chapters) return false
+	return chapters.some((c) =>
+		c.lessons?.some((l) => l.name === name || l.units?.some((u) => u.name === name))
+	)
 }
 
 export interface LessonSelection {
@@ -39,7 +46,7 @@ export function isSelectionStale(
 	selected: LessonSelection | null | undefined,
 	chapters: Chapters
 ): boolean {
-	if (!selected || !chapters) return false
+	if (!selected || !chapters || !chapters.length) return false
 	return selected.name
 		? !lessonExistsByName(chapters, selected.name)
 		: !lessonExistsByNumber(chapters, selected.number ?? '')
@@ -56,7 +63,9 @@ export function isLessonInChapter(
 	chapterName: string,
 	lessonName: string | null | undefined
 ): boolean {
-	if (!lessonName) return false
-	const chapter = chapters?.find((c) => c.name === chapterName)
-	return !!chapter?.lessons?.some((l) => l.name === lessonName)
+	if (!lessonName || !chapters) return false
+	const chapter = chapters.find((c) => c.name === chapterName)
+	return !!chapter?.lessons?.some(
+		(l) => l.name === lessonName || l.units?.some((u) => u.name === lessonName)
+	)
 }

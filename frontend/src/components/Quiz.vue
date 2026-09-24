@@ -190,7 +190,7 @@
 						v-html="sanitizeRichHTML(questionDetails.data.question)"
 					></div>
 					<div
-						v-if="questionDetails.data.type == 'Choices'"
+						v-if="questionDetails.data.type == 'Choices' || (questionDetails.data.type == 'Dropdown' && showAnswers.length)"
 						v-for="index in MAX_OPTIONS"
 						:key="index"
 					>
@@ -252,29 +252,64 @@
 							{{ questionDetails.data[`explanation_${index}`] }}
 						</div>
 					</div>
+					<div
+						v-else-if="questionDetails.data.type == 'Dropdown' && !showAnswers.length"
+						class="mt-4"
+					>
+						<FormControl
+							v-model="selectedDropdownValue"
+							type="select"
+							:options="dropdownOptions"
+							:placeholder="__('Select an option')"
+							/>
+						</div>
 					<div v-else-if="questionDetails.data.type == 'User Input'">
 						<FormControl
 							v-model="possibleAnswer"
 							type="textarea"
 							:disabled="showAnswers.length ? true : false"
 							class="my-2"
-						/>
+							/>
 						<div v-if="showAnswers.length">
 							<Badge v-if="showAnswers[0]" :label="__('Correct')" theme="green">
 								<template #prefix>
 									<span
 										class="lucide-check-circle w-4 h-4 text-ink-green-5 me-1"
-									/>
-								</template>
-							</Badge>
+										/>
+									</template>
+								</Badge>
 							<Badge v-else theme="red" :label="__('Incorrect')">
 								<template #prefix>
 									<span class="lucide-x-circle w-4 h-4 text-ink-red-6 me-1" />
 								</template>
-							</Badge>
+								</Badge>
+							</div>
 						</div>
-					</div>
+					<div v-else-if="questionDetails.data.type == 'Numeric Input'">
+						<FormControl
+							v-model="possibleAnswer"
+							type="number"
+							:disabled="showAnswers.length ? true : false"
+							class="my-2"
+							:description="__('Enter a number')"
+							/>
+						<div v-if="showAnswers.length">
+							<Badge v-if="showAnswers[0]" :label="__('Correct')" theme="green">
+								<template #prefix>
+									<span
+										class="lucide-check-circle w-4 h-4 text-ink-green-5 me-1"
+										/>
+									</template>
+								</Badge>
+							<Badge v-else theme="red" :label="__('Incorrect')">
+								<template #prefix>
+									<span class="lucide-x-circle w-4 h-4 text-ink-red-6 me-1" />
+								</template>
+								</Badge>
+							</div>
+						</div>
 					<div v-else>
+
 						<RichTextEditor
 							class="mt-4"
 							:content="possibleAnswer"
@@ -541,6 +576,28 @@ const attemptedQuestions = ref([])
 const reviewQuestions = ref([])
 const showSubmissionConfirmation = ref(false)
 const possibleAnswer = ref(null)
+
+// Dropdown: option texts in display order, plus a computed binding that
+// mirrors selectedOptions (index -> selected) so the showAnswers flow is shared.
+const dropdownOptions = computed(() => {
+	if (!questionDetails.data) return []
+	return Array.from({ length: MAX_OPTIONS }, (_, i) => questionDetails.data[`option_${i + 1}`]).filter(Boolean)
+})
+
+const selectedDropdownValue = computed({
+	get() {
+		const options = dropdownOptions.value
+		for (let i = 0; i < options.length; i++) {
+			if (selectedOptions.value[i]) return options[i]
+		}
+		return null
+	},
+	set(val) {
+		selectedOptions.value.splice(0, selectedOptions.value.length, ...Array(MAX_OPTIONS).fill(0))
+		const index = dropdownOptions.value.indexOf(val)
+		if (index >= 0) selectedOptions.value[index] = 1
+	},
+})
 const timer = ref(0)
 let timerInterval = null
 
@@ -783,7 +840,7 @@ const loadSavedAnswers = () => {
 		if (localQuestion) {
 			let localAnswers = localQuestion.answer
 			if (localAnswers.length) {
-				if (questionDetails.data.type == 'Choices') {
+				if (questionDetails.data.type == 'Choices' || questionDetails.data.type == 'Dropdown') {
 					localAnswers.forEach((answer) => {
 						for (let i = 1; i <= MAX_OPTIONS; i++) {
 							if (questionDetails.data[`option_${i}`] == answer) {
@@ -828,7 +885,7 @@ const getAnswers = () => {
 	let answers = []
 	if (!questionDetails.data) return answers
 	const type = questionDetails.data.type
-	if (type == 'Choices') {
+	if (type == 'Choices' || type == 'Dropdown') {
 		selectedOptions.value.forEach((value, index) => {
 			if (selectedOptions.value[index])
 				answers.push(questionDetails.data[`option_${index + 1}`])
@@ -858,7 +915,7 @@ const checkAnswer = () => {
 		auto: true,
 		onSuccess(data) {
 			let type = questionDetails.data.type
-			if (type == 'Choices') {
+			if (type == 'Choices' || type == 'Dropdown') {
 				selectedOptions.value.forEach((option, index) => {
 					if (option) {
 						showAnswers[index] = option && data[index]
@@ -973,10 +1030,13 @@ const resetQuiz = () => {
 }
 
 const getInstructions = (question) => {
-	if (question.type == 'Choices')
+	if (question.type == 'Choices' || question.type == 'Dropdown') {
 		if (question.multiple) return __('Choose all answers that apply')
-		else return __('Choose one answer')
-	else return __('Type your answer')
+		if (question.type == 'Dropdown') return __('Select an option from the dropdown')
+		return __('Choose one answer')
+	}
+	if (question.type == 'Numeric Input') return __('Type a number')
+	return __('Type your answer')
 }
 
 const markLessonProgress = () => {

@@ -38,6 +38,8 @@
    "paid_certificate",
   "column_break_acoj",
   "enable_certification",
+  "license",
+  "license_url",
   "section_break_vqbh",
   "course_price",
   "currency",
@@ -50,7 +52,12 @@
   "enrollments",
   "lessons",
   "rating",
-  "notification_sent"
+  "notification_sent",
+  "grading_section",
+  "grading_enabled",
+  "grace_period_minutes",
+  "grade_bands",
+  "assignment_types"
  ],
  "fields": [
   {
@@ -137,6 +144,22 @@
    "fieldname": "enable_certification",
    "fieldtype": "Check",
    "label": "Completion Certificate"
+  },
+  {
+   "default": "All Rights Reserved",
+   "description": "Copyright license for the course content.",
+   "fieldname": "license",
+   "fieldtype": "Select",
+   "in_list_view": 0,
+   "label": "License",
+   "options": "All Rights Reserved\nCC BY\nCC BY-SA\nCC BY-NC\nCC BY-NC-SA\nCC BY-ND\nCC BY-NC-ND\nPublic Domain\nCustom"
+  },
+  {
+   "depends_on": "eval: doc.license == 'Custom'",
+   "description": "URL pointing to the license text. Required when the License is set to Custom.",
+   "fieldname": "license_url",
+   "fieldtype": "Data",
+   "label": "License URL"
   },
   {
    "fieldname": "related_courses",
@@ -307,6 +330,36 @@
    "fieldtype": "Check",
    "label": "Notification Sent",
    "read_only": 1
+  },
+  {
+   "fieldname": "grading_section",
+   "fieldtype": "Section Break",
+   "label": "Grading"
+  },
+  {
+   "default": "0",
+   "fieldname": "grading_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Grading"
+  },
+  {
+   "default": "0",
+   "description": "Extra time after an assignment deadline during which submissions are still accepted.",
+   "fieldname": "grace_period_minutes",
+   "fieldtype": "Int",
+   "label": "Grace Period (minutes)"
+  },
+  {
+   "fieldname": "grade_bands",
+   "fieldtype": "Table",
+   "label": "Grade Ranges",
+   "options": "LMS Course Grade Band"
+  },
+  {
+   "fieldname": "assignment_types",
+   "fieldtype": "Table",
+   "label": "Assignment Types",
+   "options": "LMS Course Assignment Type"
   }
  ],
  "is_published_field": "published",

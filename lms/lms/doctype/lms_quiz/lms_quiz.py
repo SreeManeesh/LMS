@@ -213,7 +213,9 @@ def process_results(results: list, quiz_details: dict):
 
 		# Normalise the answer to a non-empty list of strings so re.sub/join/[0] below can't
 		# choke on a null/empty element (the UI sends [null] for a skipped open-ended answer).
-		result["answer"] = [a if isinstance(a, str) else "" for a in (result.get("answer") or [])] or [""]
+		# Numbers (e.g. a Numeric Input answer of 10 sent as JSON 10) are stringified rather
+		# than blanked, so check_numeric_answer can parse them.
+		result["answer"] = ["" if a is None else str(a) for a in (result.get("answer") or [])] or [""]
 
 		result["question_name"] = question_details.question
 		result["question"] = question_details.question_detail
@@ -222,6 +224,8 @@ def process_results(results: list, quiz_details: dict):
 		if question_details.type != "Open Ended":
 			if question_details.type == "User Input":
 				correct = bool(check_input_answers(question_details.question, result["answer"][0]))
+			elif question_details.type == "Numeric Input":
+				correct = bool(check_numeric_answer(question_details.question, result["answer"][0]))
 			else:
 				correct = verify_answer(question_details.question, result["answer"])
 			result["answer"] = ", ".join(result["answer"])
@@ -366,13 +370,20 @@ def check_answer(quiz: str, question: str, question_type: str, answers: str):
 	if not isinstance(answers, list):
 		frappe.throw(_("Invalid answers submitted."), frappe.ValidationError)
 
-	if question_type == "Choices":
+	if question_type in ("Choices", "Dropdown"):
 		return check_choice_answers(question, answers)
 
 	# A blank input answer (empty list, or the [null] the UI emits for an untouched field)
-	# scores as incorrect — coerce to "" so answers[0] can't IndexError / feed None onward.
+	# scores as incorrect — coerce None to "" so answers[0] can't IndexError / feed None onward.
+	# Numeric values are preserved and validated by check_numeric_answer as numbers.
 	answer = answers[0] if answers else ""
-	return check_input_answers(question, answer if isinstance(answer, str) else "")
+	if answer is None:
+		answer = ""
+
+	if question_type == "Numeric Input":
+		return check_numeric_answer(question, answer)
+
+	return check_input_answers(question, answer)
 
 
 def get_question_details(question: str):
@@ -404,3 +415,26 @@ def check_input_answers(question: str, answer: str):
 		if possibility and fuzz.token_sort_ratio(possibility, answer) > 85:
 			return 1
 	return 0
+
+
+def check_numeric_answer(question: str, answer) -> int:
+	"""Grade a Numeric Input answer.
+
+	The student's value is correct when it falls within `tolerance` of the
+	expected `answer` (absolute deviation). Comma separators in the input are
+	tolerated, and any non-numeric or blank value scores 0.
+	"""
+	question_details = frappe.db.get_value(
+		"LMS Question", question, ["answer", "tolerance"], as_dict=1
+	)
+	if not question_details or question_details.answer is None:
+		return 0
+
+	try:
+		student_value = float(str(answer or "").replace(",", "").strip())
+		expected = float(question_details.answer)
+		tolerance = float(question_details.tolerance or 0)
+	except (TypeError, ValueError):
+		return 0
+
+	return 1 if abs(student_value - expected) <= tolerance else 0

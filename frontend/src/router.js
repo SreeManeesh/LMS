@@ -39,7 +39,7 @@ async function shouldCapturePersona() {
 	const courseCount = await call('frappe.client.get_count', {
 		doctype: 'LMS Course',
 		filters: {
-			title: ['not like', '%A guide to Frappe Learning%'],
+			title: ['not like', '%A guide to Proteccio Data%'],
 		},
 	})
 	return !courseCount

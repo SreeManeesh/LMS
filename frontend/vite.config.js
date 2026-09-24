@@ -73,9 +73,9 @@ export default defineConfig(async ({ mode }) => {
 			// target makes Frappe 404 with "127.0.0.1 does not exist". (Backend :8000.)
 			proxy: {
 				'/scorm': {
-					target: 'http://127.0.0.1:8000',
+					target: 'http://127.0.0.1:8001',
 					router: (req) =>
-						`http://${req.headers.host.split(':')[0]}:8000`,
+						`http://${req.headers.host.split(':')[0]}:8001`,
 				},
 			},
 		},
@@ -102,6 +102,9 @@ export default defineConfig(async ({ mode }) => {
 				'plyr',
 			],
 			exclude: mode === 'production' ? [] : ['frappe-ui'],
+		},
+		build: {
+			sourcemap: false,
 		},
 	}
 	return config

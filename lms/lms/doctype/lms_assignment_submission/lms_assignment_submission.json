@@ -26,7 +26,11 @@
   "section_break_rqal",
   "course",
   "column_break_esgd",
-  "lesson"
+  "lesson",
+  "section_break_score",
+  "max_score",
+  "column_break_score",
+  "score"
  ],
  "fields": [
   {
@@ -80,6 +84,17 @@
    "fieldtype": "Select",
    "label": "Status",
    "options": "Pass\nFail\nNot Graded\nNot Applicable"
+  },
+  {
+   "default": "100",
+   "fieldname": "max_score",
+   "fieldtype": "Float",
+   "label": "Maximum Score"
+  },
+  {
+   "fieldname": "score",
+   "fieldtype": "Float",
+   "label": "Score"
   },
   {
    "fieldname": "comments",

@@ -13,6 +13,7 @@
   "is_scorm_package",
   "column_break_4",
   "chapter",
+  "parent_lesson",
   "course",
   "section_break_11",
   "content",
@@ -40,6 +41,12 @@
    "label": "Course Chapter",
    "options": "Course Chapter",
    "reqd": 1
+  },
+  {
+   "fieldname": "parent_lesson",
+   "fieldtype": "Link",
+   "label": "Parent Lesson",
+   "options": "Course Lesson"
   },
   {
    "default": "0",

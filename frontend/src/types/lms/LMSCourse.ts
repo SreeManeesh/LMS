@@ -37,6 +37,19 @@ export interface LMSCourse {
 	instructors: CourseInstructor[]
 	/**	Completion Certificate : Check	*/
 	enable_certification?: 0 | 1
+	/**	License : Select	*/
+	license?:
+		| 'All Rights Reserved'
+		| 'CC BY'
+		| 'CC BY-SA'
+		| 'CC BY-NC'
+		| 'CC BY-NC-SA'
+		| 'CC BY-ND'
+		| 'CC BY-NC-ND'
+		| 'Public Domain'
+		| 'Custom'
+	/**	License URL : Data	*/
+	license_url?: string
 	/**	Related Courses : Table - Related Courses	*/
 	related_courses?: RelatedCourses[]
 	/**	Status : Select	*/

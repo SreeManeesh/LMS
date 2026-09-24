@@ -2,7 +2,7 @@
 	<div class="p-2">
 		<div
 			class="flex h-12 py-2 items-center rounded-lg"
-			:class="isCollapsed ? 'px-0 w-auto' : 'px-2 w-52'"
+			:class="isCollapsed ? 'px-0 w-auto justify-center' : 'px-2 w-52'"
 		>
 			<img
 				v-if="branding.data?.banner_image"

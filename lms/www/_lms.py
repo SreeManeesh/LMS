@@ -14,13 +14,20 @@ no_cache = 1
 
 
 def get_context():
+	if frappe.session.user == "Guest":
+		allow_guest_access = frappe.db.get_single_value("LMS Settings", "allow_guest_access")
+		if not allow_guest_access:
+			redirect_to = frappe.local.request.path or get_lms_path()
+			frappe.local.flags.redirect_location = f"/login?redirect-to={redirect_to}"
+			raise frappe.Redirect
+
 	context = frappe._dict()
 	context.boot = get_boot()
 	frappe.db.commit()
 
 	app_path = frappe.form_dict.get("app_path")
 	favicon = frappe.db.get_single_value("Website Settings", "favicon") or "/assets/lms/frontend/favicon.png"
-	title = frappe.db.get_single_value("Website Settings", "app_name") or "Frappe Learning"
+	title = frappe.db.get_single_value("Website Settings", "app_name") or "Proteccio Data"
 
 	context.meta = get_meta(app_path, title, favicon)
 	context.title = title

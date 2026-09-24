@@ -487,6 +487,8 @@ def get_course_fields():
 		"currency",
 		"amount_usd",
 		"enable_certification",
+		"license",
+		"license_url",
 	]
 
 

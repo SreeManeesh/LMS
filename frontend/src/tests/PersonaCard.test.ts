@@ -54,7 +54,7 @@ const steps = [
 	{
 		key: 'usage_context',
 		type: 'tags',
-		title: 'Where will you be using Frappe Learning?',
+		title: 'Where will you be using Proteccio Data?',
 		subtitle: 'hint',
 		options: [
 			{ label: 'School', value: 'School' },
@@ -116,7 +116,7 @@ describe('PersonaCard', () => {
 	it('renders the first step and its options', () => {
 		const wrapper = mountCard()
 		expect(wrapper.text()).toContain(
-			'Where will you be using Frappe Learning?'
+			'Where will you be using Proteccio Data?'
 		)
 		expect(tag(wrapper, 'School')).toBeTruthy()
 		expect(tag(wrapper, 'Company')).toBeTruthy()

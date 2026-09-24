@@ -410,12 +410,22 @@ onMounted(() => {
 		collapsedByLesson = true
 	}
 	document.addEventListener('fullscreenchange', attachFullscreenEvent)
+	window.addEventListener('message', handleModuleMessage)
 	socket.on('update_lesson_progress', (data) => {
 		if (data.course === props.courseName) {
 			lessonProgress.value = data.progress
 		}
 	})
 })
+
+const handleModuleMessage = (event) => {
+	if (event.data?.action === 'complete_lesson') {
+		markProgress()
+		if (event.data?.title) {
+			toast.success(__('Completed: {0}', [event.data.title]))
+		}
+	}
+}
 
 const attachFullscreenEvent = () => {
 	if (document.fullscreenElement) {
@@ -431,6 +441,7 @@ const attachFullscreenEvent = () => {
 
 onBeforeUnmount(() => {
 	document.removeEventListener('fullscreenchange', attachFullscreenEvent)
+	window.removeEventListener('message', handleModuleMessage)
 	if (collapsedByLesson) sidebarStore.isSidebarCollapsed = false
 	trackVideoWatchDuration()
 })
