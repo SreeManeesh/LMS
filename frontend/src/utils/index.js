@@ -4,6 +4,9 @@ import { Quiz } from '@/utils/quiz'
 import { Program } from '@/utils/program'
 import { Assignment } from '@/utils/assignment'
 import { Upload } from '@/utils/upload'
+import { HtmlBlock } from '@/utils/htmlBlock'
+import { DiscussionBlock } from '@/utils/discussionBlock'
+import { ProblemTool } from '@/utils/problemBlock'
 import { Markdown } from '@/utils/markdownParser'
 import { useSettings } from '@/stores/settings'
 import { usersStore } from '@/stores/user'
@@ -142,7 +145,13 @@ const INLINE_TOOLBAR_ORDER = [
 export function getEditorTools(
 	isInstructorEditor = false,
 	uploadContext = {},
-	{ studentView = false } = {}
+	{
+		studentView = false,
+		course = '',
+		lesson = '',
+		doctype = '',
+		docname = '',
+	} = {}
 ) {
 	return {
 		header: {
@@ -308,6 +317,20 @@ export function getEditorTools(
 					},
 				},
 			},
+		},
+		// Course component blocks: raw HTML, a discussion thread, and a single
+		// problem question. Authors add them from the "Add component" palette;
+		// students see the rendered (and for discussions/problems, live) versions.
+		html: {
+			class: HtmlBlock,
+		},
+		discussion: {
+			class: DiscussionBlock,
+			config: { doctype, docname },
+		},
+		problem: {
+			class: ProblemTool,
+			config: { course, lesson },
 		},
 	}
 }
@@ -530,6 +553,26 @@ const getSidebarItems = (forMobile = false) => {
 					},
 				},
 				{
+					label: 'Certificate Management',
+					icon: 'Award',
+					to: 'CertificateManagement',
+					activeFor: ['CertificateManagement'],
+					condition: () => {
+						return isAdmin()
+					},
+				},
+				{
+					label: 'My Certificates',
+					icon: 'Award',
+					to: 'MyCertificates',
+					activeFor: ['MyCertificates'],
+					condition: () => {
+						// Shown to every signed-in user: instructors and moderators
+						// take courses too, and this is their own certificate centre.
+						return Boolean(userResource?.data)
+					},
+				},
+				{
 					label: 'Jobs',
 					icon: 'Briefcase',
 					to: 'Jobs',
@@ -737,7 +780,13 @@ const sanitizeJSON = (node) => {
 		typeof node === 'string' &&
 		(node.includes('<') || node.includes('>'))
 	) {
-		return DOMPurify.sanitize(node)
+		// DOMPurify's defaults remove scripts, iframes and on* handlers but
+		// keep <style>/<link>/<meta>/<base> — those enable CSS injection
+		// (phishing overlays) and are forbidden here for every data string
+		// that came out of an editor block.
+		return DOMPurify.sanitize(node, {
+			FORBID_TAGS: ['style', 'link', 'meta', 'base'],
+		})
 	}
 	return node
 }

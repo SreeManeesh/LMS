@@ -15,12 +15,28 @@
   "expiry_date",
   "template",
   "published",
+  "status",
+  "certificate_id",
+  "pdf",
+  "identity_key",
   "section_break_unwn",
   "course",
   "course_title",
+  "certificate_type",
+  "chapter",
+  "chapter_title",
+  "lesson",
+  "lesson_title",
   "column_break_ywee",
   "batch_name",
-  "batch_title"
+  "batch_title",
+  "section_break_cfla",
+  "regeneration_count",
+  "last_generated_on",
+  "column_break_rvoc",
+  "revoked_on",
+  "revoked_by",
+  "revocation_reason"
  ],
  "fields": [
   {
@@ -73,6 +89,86 @@
    "label": "Publish on Participant Page"
   },
   {
+   "default": "Valid",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "Valid\nRevoked"
+  },
+  {
+   "fieldname": "certificate_id",
+   "fieldtype": "Data",
+   "in_standard_filter": 1,
+   "label": "Certificate ID",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "pdf",
+   "fieldtype": "Attach",
+   "label": "Certificate PDF"
+  },
+  {
+   "fieldname": "identity_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Identity Key",
+   "length": 512,
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "section_break_cfla",
+   "fieldtype": "Section Break",
+   "label": "Certificate Automation"
+  },
+  {
+   "default": "0",
+   "fieldname": "regeneration_count",
+   "fieldtype": "Int",
+   "label": "Regeneration Count",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_generated_on",
+   "fieldtype": "Datetime",
+   "label": "Last Generated On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_rvoc",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.status=='Revoked'",
+   "fieldname": "revoked_on",
+   "fieldtype": "Date",
+   "label": "Revoked On",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.status=='Revoked'",
+   "fieldname": "revoked_by",
+   "fieldtype": "Link",
+   "label": "Revoked By",
+   "no_copy": 1,
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.status=='Revoked'",
+   "fieldname": "revocation_reason",
+   "fieldtype": "Small Text",
+   "label": "Revocation Reason"
+  },
+  {
    "fieldname": "template",
    "fieldtype": "Link",
    "label": "Template",
@@ -84,6 +180,41 @@
    "fieldname": "course_title",
    "fieldtype": "Data",
    "label": "Course Title",
+   "read_only": 1
+  },
+  {
+   "fieldname": "certificate_type",
+   "fieldtype": "Select",
+   "label": "Certificate Type",
+   "options": "Course\nChapter\nLesson\nUnit",
+   "default": "Course"
+  },
+  {
+   "fieldname": "chapter",
+   "fieldtype": "Link",
+   "label": "Chapter",
+   "options": "Course Chapter",
+   "depends_on": "eval:in_list(['Chapter', 'Lesson', 'Unit'], doc.certificate_type)"
+  },
+  {
+   "fetch_from": "chapter.title",
+   "fieldname": "chapter_title",
+   "fieldtype": "Data",
+   "label": "Chapter Title",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lesson",
+   "fieldtype": "Link",
+   "label": "Lesson / Unit",
+   "options": "Course Lesson",
+   "depends_on": "eval:in_list(['Lesson', 'Unit'], doc.certificate_type)"
+  },
+  {
+   "fetch_from": "lesson.title",
+   "fieldname": "lesson_title",
+   "fieldtype": "Data",
+   "label": "Lesson / Unit Title",
    "read_only": 1
   },
   {

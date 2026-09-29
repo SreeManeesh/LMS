@@ -56,6 +56,14 @@ export interface LMSCourse {
 	status?: 'In Progress' | 'Under Review' | 'Approved'
 	/**	Currency : Link - Currency	*/
 	currency?: string
+	/**
+	 * Course Type : Select
+	 *
+	 * The source of truth for whether a course charges for enrollment. The
+	 * backend re-derives the legacy `paid_course` flag from this on every save,
+	 * so a change to paid/free has to be written here or it is discarded.
+	 */
+	course_type?: 'Free' | 'Paid' | 'Featured'
 	/**	Paid Course : Check	*/
 	paid_course?: 0 | 1
 	/**	Amount : Currency	*/
@@ -96,4 +104,28 @@ export interface LMSCourse {
 	timezone?: string
 	/**	Notification Sent : Check	*/
 	notification_sent?: 0 | 1
+	/**	Override Global Certificate Settings : Check	*/
+	override_certificate_settings?: 0 | 1
+	/**	Enable Automatic Course Certificates : Check	*/
+	enable_course_certificates?: 0 | 1
+	/**	Enable Automatic Chapter Certificates : Check	*/
+	enable_chapter_certificates?: 0 | 1
+	/**	Enable Automatic Lesson Certificates : Check	*/
+	enable_lesson_certificates?: 0 | 1
+	/**	Enable Automatic Unit Certificates : Check	*/
+	enable_unit_certificates?: 0 | 1
+	/**	Certificate Logo Override : Attach Image	*/
+	certificate_logo?: string
+	/**	Certificate Signature Override : Attach Image	*/
+	certificate_signature?: string
+	/**	Certificate Stamp Override : Attach Image	*/
+	certificate_stamp?: string
+	/**	Course Certificate Template Override : Link - Print Format	*/
+	course_certificate_template?: string
+	/**	Chapter Certificate Template Override : Link - Print Format	*/
+	chapter_certificate_template?: string
+	/**	Lesson Certificate Template Override : Link - Print Format	*/
+	lesson_certificate_template?: string
+	/**	Unit Certificate Template Override : Link - Print Format	*/
+	unit_certificate_template?: string
 }

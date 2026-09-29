@@ -14,7 +14,14 @@ export default defineConfig(async ({ mode }) => {
 		},
 		plugins: [
 			frappeui({
-				frappeProxy: true,
+				// Only the dev server uses this. `frappeProxy()` calls
+				// `findBenchPath()`, which loops `while (currentDir !== '/')` —
+				// on Windows the drive root is `D:\`, so `path.resolve(dir, '..')`
+				// never changes and the loop spins forever when there is no bench
+				// above the cwd (the normal case when the bench runs in Docker).
+				// It burns a core during `vite build` before anything is printed,
+				// for a proxy a production build never reads.
+				frappeProxy: isDev,
 				lucideIcons: true,
 				jinjaBootData: true,
 				buildConfig: {

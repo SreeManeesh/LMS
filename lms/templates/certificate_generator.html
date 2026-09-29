@@ -118,6 +118,29 @@
 	.sign-designation {
 		font-size: 11pt;
 	}
+	.meta {
+		position: absolute;
+		right: 0;
+		bottom: 14mm;
+		width: 34mm;
+		text-align: center;
+	}
+	.meta img {
+		width: 26mm;
+		height: 26mm;
+	}
+	.meta-id {
+		margin-top: 1mm;
+		font-size: 7.5pt;
+		letter-spacing: 0.2mm;
+		word-break: break-all;
+	}
+	.meta-verify {
+		margin-top: 0.5mm;
+		font-size: 7pt;
+		color: {{ accent_color }};
+		word-break: break-all;
+	}
 </style>
 </head>
 <body>
@@ -133,9 +156,37 @@
 				<div class="subhead">of Completion</div>
 				<div class="pre">This is to certify that</div>
 				<div class="name">{{ member_name }}</div>
-				<div class="post">has successfully completed the course</div>
-				<div class="course">{{ course_title }}</div>
+				<div class="post">has successfully completed the</div>
+				{% set level = doc.certificate_type if doc.certificate_type is defined else "Course" %}
+				{% if level == "Unit" and UNIT_NAME %}
+				<div class="course">{{ UNIT_NAME }} unit</div>
+				<div class="post">of the {{ COURSE_NAME }} course</div>
+				{% elif level == "Lesson" and LESSON_NAME %}
+				<div class="course">{{ LESSON_NAME }} lesson</div>
+				{% if CHAPTER_NAME %}
+				<div class="post">of the {{ CHAPTER_NAME }} chapter</div>
+				{% endif %}
+				<div class="post">of the {{ COURSE_NAME }} course</div>
+				{% elif level == "Chapter" and CHAPTER_NAME %}
+				<div class="course">{{ CHAPTER_NAME }} chapter</div>
+				<div class="post">of the {{ COURSE_NAME }} course</div>
+				{% else %}
+				<div class="course">{{ COURSE_NAME }} course</div>
+				{% endif %}
 				<div class="date">on {{ issue_date }}</div>
+				{% if QR_CODE or CERTIFICATE_ID or VERIFICATION_URL %}
+				<div class="meta">
+					{% if QR_CODE %}
+					<img src="{{ QR_CODE }}" alt="Certificate verification QR code" />
+					{% endif %}
+					{% if CERTIFICATE_ID %}
+					<div class="meta-id">ID: {{ CERTIFICATE_ID }}</div>
+					{% endif %}
+					{% if VERIFICATION_URL %}
+					<div class="meta-verify">{{ VERIFICATION_URL }}</div>
+					{% endif %}
+				</div>
+				{% endif %}
 			</div>
 			<table class="footer">
 				<tr>

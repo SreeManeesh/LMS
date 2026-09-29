@@ -11,14 +11,70 @@ from frappe.utils.telemetry import capture
 
 from lms.lms.utils import has_full_course_access
 
+# Roles allowed to revoke a certificate or act on any member's certificate.
+PRIVILEGED_ROLES = {"Moderator", "Course Creator", "Batch Evaluator"}
+
 
 class LMSCertificate(Document):
+	def before_validate(self):
+		self.set_identity_key()
+		self.set_certificate_status()
+
 	def validate(self):
 		self.validate_criteria()
 		self.validate_duplicate_certificate()
 
 	def autoname(self):
 		self.name = make_autoname("hash", self.doctype)
+		self.set_public_certificate_id()
+
+	def set_public_certificate_id(self):
+		"""Assign the public, human-readable certificate ID.
+
+		The document `name` stays an opaque hash and is never shown to users. The
+		public ID is the only identifier exposed in verification URLs, downloads and
+		the API, so revoking or regenerating a certificate never invalidates links
+		already handed out. Frappe's series is used so concurrent background jobs
+		cannot collide on the same number.
+		"""
+		if self.get("certificate_id"):
+			return
+		self.certificate_id = make_autoname("CERT-.YYYY.-.######", doctype=self.doctype)
+
+	def set_identity_key(self):
+		"""Derive the natural key that makes issuance idempotent.
+
+		One student may legitimately hold a Course, Chapter, Lesson and Unit
+		certificate for the same course, so member+course (the historical
+		duplicate check) is too coarse. This key is the column the unique index is
+		built on, so it encodes exactly the tuple the feature promises: student +
+		entity + certificate type + course/batch.
+		"""
+		self.identity_key = get_certificate_identity_key(
+			member=self.member,
+			course=self.course,
+			batch_name=self.batch_name,
+			certificate_type=self.certificate_type,
+			chapter=self.chapter,
+			lesson=self.lesson,
+		)
+
+	def set_certificate_status(self):
+		if not self.status:
+			self.status = "Valid"
+		if self.status != "Revoked":
+			return
+		previous = self.get_doc_before_save()
+		if previous and previous.status == "Revoked":
+			return
+		if not self.is_new() and not self.flags.get("allow_revoke") and not (
+			PRIVILEGED_ROLES & set(frappe.get_roles())
+		):
+			frappe.throw(
+				_("Only an administrator can revoke a certificate."), frappe.PermissionError
+			)
+		self.revoked_on = nowdate()
+		self.revoked_by = frappe.session.user
 
 	def after_insert(self):
 		capture("certificate_issued", "lms")
@@ -107,48 +163,43 @@ class LMSCertificate(Document):
 					)
 
 	def validate_duplicate_certificate(self):
-		self.validate_course_duplicates()
-		self.validate_batch_duplicates()
+		"""Application-level duplicate guard.
 
-	def validate_course_duplicates(self):
-		if self.course:
-			course_duplicates = frappe.get_all(
-				"LMS Certificate",
-				filters={
-					"member": self.member,
-					"name": ["!=", self.name],
-					"course": self.course,
-				},
-				fields=["name", "course", "course_title"],
+		The authoritative race guard is the unique index on `identity_key`; this
+		exists so a user-triggered duplicate gets a readable error instead of a
+		raw IntegrityError. The automated issuance path sets
+		`skip_duplicate_certificate` and relies on the index alone, so a retry
+		after a race returns the already-issued certificate instead of erroring.
+		"""
+		if self.flags.get("skip_duplicate_certificate"):
+			return
+		duplicate = frappe.db.exists(
+			"LMS Certificate",
+			{"identity_key": self.identity_key, "name": ["!=", self.name]},
+		)
+		if duplicate:
+			frappe.throw(
+				_("A {0} certificate has already been issued to {1} for this.").format(
+					frappe.bold(self.certificate_type or "Course"), frappe.bold(self.member_name)
+				),
+				frappe.UniqueValidationError,
 			)
-			if len(course_duplicates):
-				full_name = frappe.db.get_value("User", self.member, "full_name")
-				frappe.throw(
-					_("{0} is already certified for the course {1}").format(
-						full_name, course_duplicates[0].course_title
-					)
-				)
-
-	def validate_batch_duplicates(self):
-		if self.batch_name:
-			batch_duplicates = frappe.get_all(
-				"LMS Certificate",
-				filters={
-					"member": self.member,
-					"name": ["!=", self.name],
-					"batch_name": self.batch_name,
-				},
-				fields=["name", "batch_name", "batch_title"],
-			)
-			if len(batch_duplicates):
-				full_name = frappe.db.get_value("User", self.member, "full_name")
-				frappe.throw(
-					_("{0} is already certified for the batch {1}").format(
-						full_name, batch_duplicates[0].batch_title
-					)
-				)
 
 	def on_update(self):
+		"""Keep the holder's explicit access grant in step with the status.
+
+		The holder needs a share to reach their certificate document at all, but
+		an explicit share outranks a controller permission denial: the denial is
+		recorded by `get_doc_permissions`, and then `has_permission` falls through
+		to `false_if_not_shared()`, which finds the share and grants access again.
+		A share left in place after a revocation would therefore hand the PDF back
+		through `/private/files/`. Withdrawing it is also the honest reading of
+		"revoked" - the record and its history stay, the access grant goes - and
+		`reinstate_certificate` puts the share back on the way to Valid.
+		"""
+		if self.status == "Revoked":
+			frappe.share.remove(self.doctype, self.name, self.member)
+			return
 		frappe.share.add_docshare(
 			self.doctype,
 			self.name,
@@ -160,6 +211,10 @@ class LMSCertificate(Document):
 
 
 def has_website_permission(doc, ptype, user, verbose=False):
+	# A revoked certificate is still readable by anyone it was published to, but
+	# it can no longer be printed or served as a file.
+	if doc.status == "Revoked" and ptype != "read":
+		return False
 	if ptype in ["read", "print"] and doc.published:
 		return True
 	if doc.member == user and ptype == "create":
@@ -167,11 +222,68 @@ def has_website_permission(doc, ptype, user, verbose=False):
 	return False
 
 
+def get_certificate_identity_key(
+	member: str = None,
+	course: str = None,
+	batch_name: str = None,
+	certificate_type: str = None,
+	chapter: str = None,
+	lesson: str = None,
+) -> str:
+	"""Stable natural key for one student's certificate of one entity.
+
+	`|` is used as the separator because it cannot appear in a User email, a
+	DocType name or a Select option value, so two different tuples can never
+	collide by concatenation. The result is the column the unique index is built
+	on, which is what makes issuance idempotent under retries and races.
+
+	The longest possible key is bounded: course and batch names are hashes, a
+	chapter name is `"{####} {title}"`, a lesson name is a hash and a member is an
+	email, so the result fits the 512-character column the index is built on.
+	"""
+	return "|".join(
+		[certificate_type or "Course", member or "", course or "", batch_name or "", chapter or "", lesson or ""]
+	)
+
+
+def get_certificate_by_public_id(certificate_id: str):
+	"""Resolve a public certificate ID to the certificate's internal name.
+
+	Returns the internal `name`, never the caller's input, because every caller
+	goes on to load the document by name. The legacy fallback keeps every URL that
+	was handed out before this feature working, so introducing public IDs never
+	breaks links already in student inboxes.
+	"""
+	if not certificate_id:
+		return None
+	name = frappe.db.get_value(
+		"LMS Certificate", {"certificate_id": certificate_id}, "name"
+	)
+	if name:
+		return name
+	if frappe.db.exists("LMS Certificate", certificate_id):
+		return certificate_id
+	return None
+
+
 def is_certified(course):
-	certificate = frappe.get_all("LMS Certificate", {"member": frappe.session.user, "course": course})
-	if len(certificate):
-		return certificate[0].name
-	return
+	"""The Course-level certificate for the session user, if it is still valid.
+
+	Scoped to the Course type and to valid certificates: with four certificate
+	levels in play, a Lesson certificate must not make the course look certified,
+	and a revoked certificate must not either.
+	"""
+	certificate = frappe.db.get_value(
+		"LMS Certificate",
+		{
+			"member": frappe.session.user,
+			"course": course,
+			"certificate_type": "Course",
+			"status": "Valid",
+		},
+		"name",
+	)
+	return certificate
 
 
 @frappe.whitelist()
@@ -241,9 +353,31 @@ def validate_certification_eligibility(course):
 def has_permission(doc, ptype="read", user=None):
 	user = user or frappe.session.user
 	roles = frappe.get_roles(user)
-	if "Moderator" in roles or "Course Creator" in roles or "Batch Evaluator" in roles:
+	if PRIVILEGED_ROLES & set(roles):
 		return True
+
+	# Revocation must hide the PDF, not the history, so it is enforced here rather
+	# than in the certificate API: every route that can serve the document goes
+	# through this hook.
+	#
+	# `read` has to be refused too, and that is the load-bearing part. Frappe
+	# serves an attachment only when the document it hangs off is readable -
+	# `File.is_downloadable()` defers to the parent document's `read` permission -
+	# so leaving `read` open left `/private/files/<name>.pdf` serving a revoked
+	# certificate to anyone who kept the URL, no matter what the API answered.
+	# `print` and `email` are refused for the same reason.
+	#
+	# The history is unaffected: the record is never deleted, and the student's
+	# certificate centre, the admin screen and public verification all read
+	# revoked rows without consulting this hook (`get_all`/`get_value`).
+	if doc.status == "Revoked":
+		return ptype == "select"
+
 	if doc.owner == user:
+		return True
+	# A student always sees their own certificate record. A revoked one is dealt
+	# with above, so this only covers certificates that are still valid.
+	if doc.member == user and ptype in ("read", "select", "print"):
 		return True
 	if ptype not in ("read", "select", "print"):
 		return False
@@ -253,6 +387,10 @@ def has_permission(doc, ptype="read", user=None):
 def get_permission_query_conditions(user):
 	user = user or frappe.session.user
 	roles = frappe.get_roles(user)
-	if "Moderator" in roles or "Course Creator" in roles or "Batch Evaluator" in roles:
+	if PRIVILEGED_ROLES & set(roles):
 		return None
-	return """(`tabLMS Certificate`.published = 1)"""
+	# Scope the list to the student's own certificates plus publicly published
+	# ones. Relying on `published` alone would hide a student's own certificate
+	# from their own certificate centre.
+	return f"""(`tabLMS Certificate`.member = {frappe.db.escape(user)}
+		or `tabLMS Certificate`.published = 1)"""

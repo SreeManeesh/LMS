@@ -36,13 +36,28 @@
 							:label="__('Type')"
 							v-model="question.type"
 							type="select"
-							:options="['Choices', 'Dropdown', 'User Input', 'Numeric Input', 'Open Ended']"
+							:options="[
+							'Choices',
+							'Dropdown',
+							'Multiple Select',
+							'User Input',
+							'Text Input',
+							'Numeric Input',
+							'Open Ended',
+							'Drag and Drop',
+							'Image Mapped Input',
+							'Math Expression Input',
+							'Staff Graded Points',
+							'Custom JavaScript',
+							'Custom Python',
+							'Circuit Schematic Builder',
+						]"
 							class="pb-2"
 							:required="true"
 						/>
 					</div>
 					<div
-						v-if="['Choices', 'Dropdown'].includes(question.type)"
+						v-if="['Choices', 'Dropdown', 'Multiple Select'].includes(question.type)"
 						class="text-base-semibold text-ink-gray-9 mb-5 mt-10"
 					>
 						{{ __('Options') }}
@@ -54,7 +69,7 @@
 						{{ __('Possibilities') }}
 					</div>
 					<div
-						v-if="['Choices', 'Dropdown'].includes(question.type)"
+						v-if="['Choices', 'Dropdown', 'Multiple Select'].includes(question.type)"
 						class="grid grid-cols-2 gap-x-8 gap-y-4"
 					>
 						<div
@@ -92,7 +107,7 @@
 							/>
 						</div>
 					</div>
-					<div v-if="['Choices', 'Dropdown'].includes(question.type)" class="mt-4">
+					<div v-if="['Choices', 'Dropdown', 'Multiple Select'].includes(question.type)" class="mt-4">
 						<Button
 							v-if="visibleOptionCount < MAX_OPTIONS"
 							@click="addOption()"
@@ -157,6 +172,61 @@
 							/>
 						</div>
 					</div>
+
+					<!-- Problem settings: attempts, adaptive hints and per-type
+					     configuration. Shown for every freshly authored question. -->
+					<div class="space-y-4 border-t border-outline-gray-2 pt-4 mt-4">
+						<div class="text-base-semibold text-ink-gray-9">
+						{{ __('Problem settings') }}
+					</div>
+					<div class="grid grid-cols-2 gap-x-8 gap-y-4">
+						<FormControl
+							v-model="question.max_attempts"
+							:label="__('Max attempts')"
+							type="number"
+							:description="__('0 = unlimited attempts. After a wrong attempt, a hint is revealed for each missed chance.')"
+						/>
+					</div>
+					<div v-if="question.type == 'Image Mapped Input'">
+						<div class="text-p-sm-medium text-ink-gray-7 mb-1.5">
+							{{ __('Image') }}
+						</div>
+						<FileUploader
+							:fileTypes="['image/*']"
+							@success="(data) => (question.image = data.file_url)"
+						/>
+						<p v-if="question.image" class="mt-1.5 text-p-sm text-ink-gray-7">
+							{{ question.image }}
+						</p>
+					</div>
+					<div v-if="configTypes.includes(question.type)" class="space-y-1.5">
+						<label class="block text-p-sm-medium text-ink-gray-7">
+							{{ __('Config (JSON)') }}
+						</label>
+						<textarea
+							v-model="question.config"
+							rows="5"
+							class="block w-full resize-y rounded-md border border-outline-gray-2 bg-surface-base px-3 py-2 font-mono text-p-sm text-ink-gray-8 focus:border-outline-gray-3 focus:outline-none"
+							:placeholder="configPlaceholder"
+						></textarea>
+						<p class="text-p-sm text-ink-gray-5">{{ configHelp }}</p>
+					</div>
+					<FormControl
+						v-model="question.hints"
+						type="textarea"
+						:label="__('Hints (one per line)')"
+						:description="__('Shown one at a time after wrong attempts.')"
+					/>
+					<FormControl
+						v-model="question.final_feedback"
+						type="textarea"
+						:label="__('Final feedback')"
+						:description="__('Shown to the student after the last hint is used.')"
+					/>
+					<p v-if="manualTypes.includes(question.type)" class="text-p-sm text-ink-gray-5">
+						{{ __('This type is graded manually by an instructor — answers are never auto-scored and code is never executed.') }}
+					</p>
+				</div>
 				</div>
 				<div v-else-if="chooseFromExisting" class="space-y-2">
 					<Link
@@ -180,9 +250,9 @@
 	</Dialog>
 </template>
 <script setup>
-import { Dialog, FormControl, createResource, Button, toast } from 'frappe-ui'
+import { Dialog, FormControl, createResource, Button, toast, FileUploader } from 'frappe-ui'
 import BooleanSwitch from '@/components/Controls/BooleanSwitch.vue'
-import { watch, reactive, ref, inject } from 'vue'
+import { watch, reactive, ref, inject, computed } from 'vue'
 import Link from '@/components/Controls/Link.vue'
 import { useOnboarding } from 'frappe-ui/frappe'
 import RichTextEditor from '@/components/RichTextEditor.vue'
@@ -205,11 +275,62 @@ const question = reactive({
 	marks: 1,
 	answer: null,
 	tolerance: 0,
+	max_attempts: 0,
+	hints: '',
+	final_feedback: '',
+	config: '',
+	image: '',
 })
 
 const MAX_OPTIONS = 10
 const visibleOptionCount = ref(2)
 const visiblePossibilityCount = ref(1)
+
+// Question type groups for the advanced "Problem settings" section.
+const configTypes = [
+	'Drag and Drop',
+	'Image Mapped Input',
+	'Math Expression Input',
+]
+const manualTypes = [
+	'Open Ended',
+	'Staff Graded Points',
+	'Custom JavaScript',
+	'Custom Python',
+	'Circuit Schematic Builder',
+]
+
+const configPlaceholder = computed(() => {
+	switch (question.type) {
+		case 'Drag and Drop':
+			return '{ "groups": [{"id":"lang","title":"Programming languages"}], "items": [{"id":"python","label":"Python"}], "mapping": {"python":"lang"} }'
+		case 'Image Mapped Input':
+			return '{ "regions": [{"id":"region-a","x":10,"y":10,"w":25,"h":25}], "correct_region": "region-a" }'
+		case 'Math Expression Input':
+			return '{ "answers": ["50*2"], "tolerance": 0.001 }'
+		default:
+			return ''
+	}
+})
+
+const configHelp = computed(() => {
+	switch (question.type) {
+		case 'Drag and Drop':
+			return __(
+				'groups and items are shown to students; mapping (item id → group id) is the answer key.'
+			)
+		case 'Image Mapped Input':
+			return __(
+				'regions use % coordinates (x, y, w, h) on the uploaded image; correct_region is the answer key.'
+			)
+		case 'Math Expression Input':
+			return __(
+				'answers: accepted expressions using + - * / ^ ( ) and sqrt/abs/floor/ceil/sin/cos/tan/log/ln/exp, plus pi and e.'
+			)
+		default:
+			return ''
+	}
+})
 
 const populateFields = () => {
 	let fields = ['option', 'is_correct', 'explanation', 'possibility']
@@ -225,7 +346,11 @@ populateFields()
 const props = defineProps({
 	title: {
 		type: String,
-		default: __('Add new question'),
+		// Plain string: with defineModel() the compiler hoists the merged
+		// props options to module scope, where `__` (a browser global) is not
+		// guaranteed to exist yet — translate at render time instead (the
+		// template already runs the title through `__`).
+		default: 'Add new question',
 	},
 	questionDetail: {
 		type: [Object, null],
@@ -278,6 +403,11 @@ watch(show, () => {
 			question.type = 'Choices'
 			question.answer = null
 			question.tolerance = 0
+			question.max_attempts = 0
+			question.hints = ''
+			question.final_feedback = ''
+			question.config = ''
+			question.image = ''
 			existingQuestion.question = ''
 			existingQuestion.marks = 1
 			chooseFromExisting.value = false

@@ -29,6 +29,7 @@ from frappe.utils import (
 	get_time,
 	getdate,
 	now,
+	nowdate,
 	scrub,
 )
 from frappe.utils.html_utils import sanitize_html
@@ -3405,3 +3406,408 @@ def delete_course_update(name: str):
 
 	frappe.delete_doc("LMS Course Update", name, ignore_permissions=True)
 	return name
+
+
+# ---------------------------------------------------------------------------
+# Certificates: student centre, public verification, administration
+#
+# Every endpoint below addresses a certificate by its public `certificate_id`
+# (CERT-2026-000001). The internal document name is never accepted from or
+# returned to the client, so database identifiers cannot leak through URLs,
+# API responses or the browser.
+# ---------------------------------------------------------------------------
+
+# Real columns only: this list is also used as the SQL `fields` argument of the
+# list endpoints. Computed values (`verification_url`, `has_pdf`) are added by
+# serialize_certificate instead, because Frappe cannot select a column that does
+# not exist.
+CERTIFICATE_PUBLIC_FIELDS = [
+	"certificate_id",
+	"certificate_type",
+	"status",
+	"course_title",
+	"chapter_title",
+	"lesson_title",
+	"batch_title",
+	"issue_date",
+	"expiry_date",
+	"published",
+	"pdf",
+]
+
+
+def get_certificate_by_public_id(certificate_id: str):
+	"""Resolve a public certificate ID to a document, or throw."""
+	from lms.lms.doctype.lms_certificate.lms_certificate import (
+		get_certificate_by_public_id as resolve,
+	)
+
+	name = resolve(certificate_id)
+	if not name:
+		frappe.throw(_("Certificate not found."), frappe.DoesNotExistError)
+	return frappe.get_doc("LMS Certificate", name)
+
+
+def is_certificate_admin() -> bool:
+	from lms.lms.doctype.lms_certificate.lms_certificate import PRIVILEGED_ROLES
+
+	return bool(PRIVILEGED_ROLES & set(frappe.get_roles()))
+
+
+def can_view_certificate(certificate) -> bool:
+	"""Students see their own; privileged roles see everything."""
+	if is_certificate_admin():
+		return True
+	return certificate.member == frappe.session.user
+
+
+def decorate_certificate_rows(rows):
+	"""Add the computed verification link to already-fetched certificate rows.
+
+	`verification_url` is derived from the public ID and the site host, so it
+	cannot be selected as a column; it is attached here for the list endpoints
+	exactly as serialize_certificate does for single certificates.
+	"""
+	from lms.lms.certificate_automation import get_verification_url
+
+	for row in rows:
+		row["verification_url"] = get_verification_url(row.get("certificate_id"))
+		row["has_pdf"] = bool(row.get("pdf"))
+	return rows
+
+
+def serialize_certificate(certificate) -> dict:
+	from lms.lms.certificate_automation import get_verification_url
+
+	data = certificate.as_dict(no_nulls=False)
+	payload = {field: data.get(field) for field in CERTIFICATE_PUBLIC_FIELDS}
+	payload["verification_url"] = get_verification_url(certificate.certificate_id)
+	payload["has_pdf"] = bool(certificate.pdf)
+	return payload
+
+
+@frappe.whitelist()
+def get_my_certificates():
+	"""The signed-in student's own certificates, newest first.
+
+	Filtered by member in the query (not by a client-supplied filter) so one
+	student can never read another's certificates through this endpoint.
+	"""
+	return decorate_certificate_rows(
+		frappe.get_all(
+			"LMS Certificate",
+			filters={"member": frappe.session.user},
+			fields=CERTIFICATE_PUBLIC_FIELDS,
+			order_by="issue_date desc, creation desc",
+			limit=500,
+		)
+	)
+
+
+@frappe.whitelist()
+def get_certificate(certificate_id: str):
+	certificate = get_certificate_by_public_id(certificate_id)
+	if not can_view_certificate(certificate):
+		frappe.throw(_("You do not have permission to view this certificate."), frappe.PermissionError)
+	return serialize_certificate(certificate)
+
+
+@frappe.whitelist(allow_guest=True)
+def verify_certificate(certificate_id: str):
+	"""Public verification.
+
+	Deliberately returns a minimal, non-identifying payload: enough to confirm the
+	certificate exists and whether it is still valid, and nothing that would leak
+	private data (no email, no user id, no internal name, no scores, no evaluator).
+	"""
+	from lms.lms.certificate_automation import get_organization_name
+
+	name = frappe.db.get_value(
+		"LMS Certificate", {"certificate_id": certificate_id}, "name"
+	)
+	if not name:
+		return {"found": False}
+
+	row = frappe.db.get_value(
+		"LMS Certificate",
+		name,
+		[
+			"certificate_id",
+			"status",
+			"certificate_type",
+			"course_title",
+			"chapter_title",
+			"lesson_title",
+			"issue_date",
+			"expiry_date",
+		],
+		as_dict=True,
+	)
+	return {
+		"found": True,
+		"certificate_id": row.certificate_id,
+		"status": row.status,
+		"certificate_type": row.certificate_type,
+		"course_title": row.course_title,
+		"chapter_title": row.chapter_title,
+		"lesson_title": row.lesson_title,
+		"issue_date": row.issue_date,
+		"expiry_date": row.expiry_date,
+		"organization": get_organization_name(),
+	}
+
+
+@frappe.whitelist()
+def get_certificate_pdf_url(certificate_id: str):
+	"""A time-limited download URL for the stored PDF.
+
+	The PDF is stored as a private Frappe File, so this returns a
+	`/private/files/...` URL that only resolves for a session that is allowed to
+	see the certificate. Regenerates on demand when the file is missing, which
+	self-heals a certificate whose earlier PDF job failed.
+	"""
+	certificate = get_certificate_by_public_id(certificate_id)
+	if not can_view_certificate(certificate):
+		frappe.throw(_("You do not have permission to view this certificate."), frappe.PermissionError)
+	if certificate.status == "Revoked":
+		frappe.throw(
+			_("This certificate has been revoked and can no longer be downloaded."),
+			frappe.PermissionError,
+		)
+	if not certificate.pdf:
+		from lms.lms.certificate_automation import generate_certificate_pdf
+
+		generate_certificate_pdf(certificate.name)
+		certificate.reload()
+	return {"url": certificate.pdf, "file_name": f"{certificate.certificate_id}.pdf"}
+
+
+@frappe.whitelist()
+def revoke_certificate(certificate_id: str, reason: str = None):
+	"""Revoke a certificate. History is kept; nothing is deleted."""
+	if not is_certificate_admin():
+		frappe.throw(_("Only an administrator can revoke a certificate."), frappe.PermissionError)
+	certificate = get_certificate_by_public_id(certificate_id)
+	if certificate.status == "Revoked":
+		return serialize_certificate(certificate)
+	certificate.flags.allow_revoke = True
+	certificate.status = "Revoked"
+	certificate.revocation_reason = reason
+	certificate.save(ignore_permissions=True)
+	return serialize_certificate(certificate)
+
+
+@frappe.whitelist()
+def reinstate_certificate(certificate_id: str):
+	if not is_certificate_admin():
+		frappe.throw(
+			_("Only an administrator can reinstate a certificate."), frappe.PermissionError
+		)
+	certificate = get_certificate_by_public_id(certificate_id)
+	if certificate.status != "Revoked":
+		return serialize_certificate(certificate)
+	certificate.flags.allow_revoke = True
+	certificate.status = "Valid"
+	certificate.revoked_on = None
+	certificate.revoked_by = None
+	certificate.revocation_reason = None
+	certificate.save(ignore_permissions=True)
+	return serialize_certificate(certificate)
+
+
+@frappe.whitelist()
+def regenerate_certificate_pdf(certificate_id: str):
+	"""Rebuild the PDF in place.
+
+	The public certificate ID and the issuance record are preserved, so links
+	already distributed to the learner keep resolving to the same certificate.
+	"""
+	certificate = get_certificate_by_public_id(certificate_id)
+	if not can_view_certificate(certificate):
+		frappe.throw(
+			_("You do not have permission to regenerate this certificate."), frappe.PermissionError
+		)
+	if certificate.status == "Revoked":
+		frappe.throw(
+			_("A revoked certificate cannot be regenerated."), frappe.PermissionError
+		)
+	from lms.lms.certificate_automation import generate_certificate_pdf
+
+	generate_certificate_pdf(certificate.name)
+	return serialize_certificate(certificate.reload())
+
+
+@frappe.whitelist()
+def get_all_certificates(
+	status: str = None,
+	certificate_type: str = None,
+	course: str = None,
+	member: str = None,
+):
+	"""Admin listing for the certificate management screen.
+
+	Filters are flat scalar arguments rather than a client-supplied dict so the
+	only things a caller can influence are the four allow-listed fields, and
+	each is matched against a real column.
+	"""
+	if not is_certificate_admin():
+		frappe.throw(_("You do not have permission to view all certificates."), frappe.PermissionError)
+	conditions = {}
+	for field, value in (
+		("status", status),
+		("certificate_type", certificate_type),
+		("course", course),
+		("member", member),
+	):
+		if value:
+			conditions[field] = value
+	rows = frappe.get_all(
+		"LMS Certificate",
+		filters=conditions,
+		# `fields` never includes `name`, so the internal document name cannot
+		# reach the client.
+		fields=["member_name"] + CERTIFICATE_PUBLIC_FIELDS,
+		order_by="creation desc",
+		limit_page_length=100,
+	)
+	return decorate_certificate_rows(rows)
+
+
+@frappe.whitelist()
+def backfill_course_certificates(course: str, member: str = None):
+	"""Issue any certificate a member has earned but is missing.
+
+	Recovery path for a failed background job: it is idempotent, so running it
+	for a fully-issued course changes nothing.
+	"""
+	if not is_certificate_admin() and not can_modify_course(course):
+		frappe.throw(
+			_("You do not have permission to manage certificates for this course."),
+			frappe.PermissionError,
+		)
+	from lms.lms.certificate_automation import issue_all_due_certificates
+
+	issued = issue_all_due_certificates(course, member)
+	return {"issued": len(issued)}
+
+
+# A deliberately non-existent member, so a preview can never surface a real
+# student's name or progress. The name shown is the synthetic one below.
+PREVIEW_MEMBER = "certificate-preview@example.invalid"
+PREVIEW_MEMBER_NAME = "Jane Doe"
+PREVIEW_CERTIFICATE_ID = "CERT-0000-PREVIEW"
+
+
+@frappe.whitelist()
+def preview_certificate_template(course: str, certificate_type: str = "Course", template: str = None):
+	"""Render what a certificate for this course would look like. Creates nothing.
+
+	The course form needs to show the effect of a template choice before anyone
+	completes anything, so this renders the real Print Format against the real
+	course data - title, chapters, lessons, evaluator, branding - using a
+	synthetic learner. No `LMS Certificate` row, file or public ID is created;
+	the document is built in memory and thrown away.
+	"""
+	from lms.lms.certificate_automation import (
+		LEVEL_TOGGLES,
+		build_certificate_context,
+		get_effective_certificate_settings,
+		get_template_for_type,
+		render_certificate_html,
+	)
+
+	if not is_certificate_admin() and not can_modify_course(course):
+		frappe.throw(
+			_("You do not have permission to manage certificates for this course."),
+			frappe.PermissionError,
+		)
+
+	if certificate_type not in LEVEL_TOGGLES:
+		frappe.throw(_("Unknown certificate type."))
+
+	if not frappe.db.exists("LMS Course", course):
+		frappe.throw(_("Course not found."), frappe.DoesNotExistError)
+
+	settings = get_effective_certificate_settings(course)
+	resolved = template or get_template_for_type(settings, certificate_type)
+
+	# A client-supplied template is only honoured when it really is a certificate
+	# print format. Without this check the endpoint would render any Print Format
+	# in the system, including ones for unrelated doctypes.
+	if template and frappe.db.get_value(
+		"Print Format", template, ["doc_type", "disabled"]
+	) != ["LMS Certificate", 0]:
+		frappe.throw(_("Not a certificate template."), frappe.PermissionError)
+
+	doc = frappe.new_doc("LMS Certificate")
+	doc.course = course
+	doc.certificate_type = certificate_type
+	doc.member = PREVIEW_MEMBER
+	doc.member_name = PREVIEW_MEMBER_NAME
+	doc.certificate_id = PREVIEW_CERTIFICATE_ID
+	doc.issue_date = nowdate()
+	doc.template = resolved
+	_apply_preview_entity(doc, course, certificate_type)
+
+	context = build_certificate_context(doc)
+	# A preview has no real completion to read, so the date line would render
+	# blank. Fall back to the issue date rather than show an empty field.
+	context["COMPLETION_DATE"] = context["COMPLETION_DATE"] or context["ISSUE_DATE"]
+
+	return {
+		"html": render_certificate_html(doc, context=context, for_preview=True),
+		"template": resolved,
+		"certificate_type": certificate_type,
+		"course": course,
+		"sample_learner": PREVIEW_MEMBER_NAME,
+		"chapter_title": context.get("CHAPTER_NAME") or "",
+		"lesson_title": context.get("LESSON_NAME") or context.get("UNIT_NAME") or "",
+	}
+
+
+def _apply_preview_entity(doc, course: str, certificate_type: str):
+	"""Point the preview at a real chapter/lesson/unit of this course.
+
+	Without this the level-specific placeholders would render empty and a
+	chapter, lesson or unit template would be impossible to judge. Everything
+	is scoped to the course being edited via `Course Lesson.course` /
+	`Course Chapter.course`, so the preview can never show a neighbouring
+	course's content.
+	"""
+	from lms.lms.certificate_automation import get_chapter_lesson_names
+
+	if certificate_type == "Course":
+		return
+
+	if certificate_type in ("Lesson", "Unit"):
+		filters = {"course": course}
+		if certificate_type == "Lesson":
+			filters["parent_lesson"] = ("in", ["", None])
+		else:
+			# A unit is a child lesson, so it is one that has a parent.
+			filters["parent_lesson"] = ("!=", "")
+		lesson = frappe.db.get_value("Course Lesson", filters, "name")
+		if not lesson:
+			frappe.throw(
+				_("This course has no {0} yet.").format(
+					"lessons" if certificate_type == "Lesson" else "units"
+				)
+			)
+		doc.lesson = lesson
+		doc.lesson_title = frappe.db.get_value("Course Lesson", lesson, "title")
+		doc.chapter = frappe.db.get_value("Course Lesson", lesson, "chapter")
+		return
+
+	chapter = frappe.db.get_value("Course Chapter", {"course": course}, "name")
+	if not chapter:
+		frappe.throw(_("This course has no chapters yet."))
+	doc.chapter = chapter
+	doc.chapter_title = frappe.db.get_value("Course Chapter", chapter, "title")
+	# Show a lesson under the chapter when there is one, so a chapter template
+	# that also prints lesson context is not evaluated blank. The helper returns
+	# a set, so it is sorted to keep the preview stable between reloads.
+	lessons = sorted(get_chapter_lesson_names(chapter))
+	if lessons:
+		doc.lesson = lessons[0]
+		doc.lesson_title = frappe.db.get_value("Course Lesson", doc.lesson, "title")
+

@@ -5,7 +5,18 @@
 
         <div class="common-card-style column-card medium">
             <div class="bold-heading">
-                {{ course.title }}
+                {% if certificate.certificate_type == 'Unit' %}
+                    {{ certificate.lesson_title }} (Unit)
+                {% elif certificate.certificate_type == 'Lesson' %}
+                    {{ certificate.lesson_title }} (Lesson)
+                {% elif certificate.certificate_type == 'Chapter' %}
+                    {{ certificate.chapter_title }} (Chapter)
+                {% else %}
+                    {{ course.title }} (Course)
+                {% endif %}
+            </div>
+            <div>
+                {{ _("Course") }} : {{ course.title }}
             </div>
             <div>
                 {{ _("Issued on") }} : {{ frappe.utils.format_date(certificate.issue_date, "medium") }}

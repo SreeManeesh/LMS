@@ -363,6 +363,19 @@ def _save_progress(lesson: str, course: str, scorm_details: dict = None):
 		after_commit=True,
 	)
 
+	# Certificate issuance reads the progress rows this request just wrote, so the
+	# job must not start until the transaction commits - otherwise a fast worker
+	# can see no completion and issue nothing. Failure inside the job is logged
+	# and retried there, never surfaced here, so completion never fails here.
+	frappe.enqueue(
+		"lms.lms.certificate_automation.check_and_issue_certificates",
+		queue="default",
+		course=course,
+		member=frappe.session.user,
+		lesson=lesson,
+		enqueue_after_commit=True,
+	)
+
 	return progress
 
 

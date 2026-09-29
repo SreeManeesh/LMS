@@ -57,7 +57,23 @@
   "grading_enabled",
   "grace_period_minutes",
   "grade_bands",
-  "assignment_types"
+  "assignment_types",
+  "certificate_settings_tab",
+  "override_certificate_settings",
+  "enable_course_certificates",
+  "enable_chapter_certificates",
+  "enable_lesson_certificates",
+  "enable_unit_certificates",
+  "column_break_cert",
+  "certificate_logo",
+  "certificate_signature",
+  "certificate_stamp",
+  "section_break_ctpl",
+  "course_certificate_template",
+  "chapter_certificate_template",
+  "column_break_ctpl",
+  "lesson_certificate_template",
+  "unit_certificate_template"
  ],
  "fields": [
   {
@@ -360,6 +376,111 @@
    "fieldtype": "Table",
    "label": "Assignment Types",
    "options": "LMS Course Assignment Type"
+  },
+  {
+   "fieldname": "certificate_settings_tab",
+   "fieldtype": "Tab Break",
+   "label": "Certificate Settings"
+  },
+  {
+   "default": "0",
+   "fieldname": "override_certificate_settings",
+   "fieldtype": "Check",
+   "label": "Override Global Certificate Settings"
+  },
+  {
+   "default": "1",
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "enable_course_certificates",
+   "fieldtype": "Check",
+   "label": "Enable Automatic Course Certificates"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "enable_chapter_certificates",
+   "fieldtype": "Check",
+   "label": "Enable Automatic Chapter Certificates"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "enable_lesson_certificates",
+   "fieldtype": "Check",
+   "label": "Enable Automatic Lesson Certificates"
+  },
+  {
+   "default": "0",
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "enable_unit_certificates",
+   "fieldtype": "Check",
+   "label": "Enable Automatic Unit Certificates"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "column_break_cert",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "certificate_logo",
+   "fieldtype": "Attach Image",
+   "label": "Certificate Logo Override"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "certificate_signature",
+   "fieldtype": "Attach Image",
+   "label": "Certificate Signature Override"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "certificate_stamp",
+   "fieldtype": "Attach Image",
+   "label": "Certificate Stamp Override"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "section_break_ctpl",
+   "fieldtype": "Section Break",
+   "label": "Certificate Template Overrides"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "course_certificate_template",
+   "fieldtype": "Link",
+   "label": "Course Certificate Template Override",
+   "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+   "options": "Print Format"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "chapter_certificate_template",
+   "fieldtype": "Link",
+   "label": "Chapter Certificate Template Override",
+   "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+   "options": "Print Format"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "column_break_ctpl",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "lesson_certificate_template",
+   "fieldtype": "Link",
+   "label": "Lesson Certificate Template Override",
+   "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+   "options": "Print Format"
+  },
+  {
+   "depends_on": "eval:doc.override_certificate_settings==1",
+   "fieldname": "unit_certificate_template",
+   "fieldtype": "Link",
+   "label": "Unit Certificate Template Override",
+   "link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+   "options": "Print Format"
   }
  ],
  "is_published_field": "published",

@@ -28,6 +28,7 @@ const STUDENT_DENIED = new Set([
 	'NewDataImport',
 	'DataImport',
 	'Settings',
+	'CertificateManagement',
 ])
 
 async function shouldCapturePersona() {
@@ -169,6 +170,24 @@ const routes = [
 		component: () => import('@/pages/Certifications.vue'),
 	},
 	{
+		path: '/certificates',
+		name: 'CertificateManagement',
+		component: () => import('@/pages/CertificateManagement.vue'),
+	},
+	{
+		path: '/my-certificates',
+		name: 'MyCertificates',
+		component: () => import('@/pages/MyCertificates.vue'),
+	},
+	{
+		// Public: reachable by anyone holding a certificate ID, signed in or not,
+		// so the guest-access setting cannot lock a verifier out.
+		path: '/verify/certificate/:certificateId',
+		name: 'VerifyCertificate',
+		component: () => import('@/pages/VerifyCertificate.vue'),
+		props: true,
+	},
+	{
 		path: '/quizzes',
 		name: 'Quizzes',
 		component: () => import('@/pages/Quizzes.vue'),
@@ -294,7 +313,11 @@ router.beforeEach(async (to, from, next) => {
 		isLoggedIn = false
 	}
 
-	if (!isLoggedIn) {
+	// Certificate verification is public by design: a third party checking a
+	// certificate must not need an account, so it bypasses the guest-access gate.
+	const isPublicRoute = to.name === 'VerifyCertificate'
+
+	if (!isLoggedIn && !isPublicRoute) {
 		await settings.promise
 		if (!settings.data.allow_guest_access) {
 			window.location.href = '/login'

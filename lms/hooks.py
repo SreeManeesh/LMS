@@ -186,6 +186,10 @@ website_route_rules = [
 		"from_route": "/courses/<course_name>/<certificate_id>",
 		"to_route": "certificate",
 	},
+	{
+		"from_route": "/verify/certificate/<certificate_id>",
+		"to_route": "certificate-verification",
+	},
 ]
 
 website_redirects = [

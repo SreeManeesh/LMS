@@ -73,6 +73,22 @@
 					}}
 					{{ __('Feel free to make edits to your submission if needed.') }}
 				</div>
+				<div
+					v-if="
+						submissionName != 'new' &&
+						['Pass', 'Fail'].includes(submissionResource.doc?.status) &&
+						submissionResource.doc?.score != null
+					"
+					class="flex items-center gap-2 rounded-md bg-surface-gray-2 p-3 text-p-sm"
+				>
+					<span class="font-semibold text-ink-gray-9">{{ __('Score') }}:</span>
+					<span class="text-ink-gray-8">
+						{{ submissionResource.doc.score }}
+						<span v-if="submissionResource.doc.max_score">
+							/ {{ submissionResource.doc.max_score }}
+						</span>
+					</span>
+				</div>
 				<div v-if="showUploader()" class="border rounded-lg p-3">
 					<div class="font-semibold mb-2">
 						{{ __('Upload Assignment') }}
@@ -176,6 +192,20 @@
 				<div v-if="canGradeSubmission" class="mt-8 space-y-4">
 					<div class="font-semibold mb-2 text-ink-gray-9">
 						{{ __('Grading') }}
+					</div>
+					<div class="grid grid-cols-2 gap-x-4">
+						<FormControl
+							v-if="submissionResource.doc"
+							v-model.number="submissionResource.doc.score"
+							:label="__('Score')"
+							type="number"
+						/>
+						<FormControl
+							v-if="submissionResource.doc"
+							v-model.number="submissionResource.doc.max_score"
+							:label="__('Max Score')"
+							type="number"
+						/>
 					</div>
 					<FormControl
 						v-if="submissionResource.doc"
@@ -370,6 +400,8 @@ const updateSubmission = () => {
 			comments: comments.value,
 			answer: answer.value,
 			assignment_attachment: attachment.value,
+			score: submissionResource.doc?.score,
+			max_score: submissionResource.doc?.max_score,
 		},
 		{
 			onSuccess(data) {

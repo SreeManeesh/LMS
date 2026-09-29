@@ -24,6 +24,14 @@
 				</span>
 			</div>
 			<CoursePublishSettings />
+
+			<div class="flex items-center gap-2 pt-2 pb-3 border-b border-slate-200">
+				<span class="lucide-award size-4 text-[#123B75]" />
+				<span class="text-xs font-bold uppercase tracking-wider text-slate-700">
+					{{ __('Certificates') }}
+				</span>
+			</div>
+			<CourseCertificateSettings />
 		</aside>
 	</div>
 </template>
@@ -53,6 +61,7 @@ import SkeletonLoader from '@/components/SkeletonLoader.vue'
 import CourseDetailsSection from '@/pages/Courses/CourseDetailsSection.vue'
 import CourseOverviewSection from '@/pages/Courses/CourseOverviewSection.vue'
 import CoursePublishSettings from '@/pages/Courses/CoursePublishSettings.vue'
+import CourseCertificateSettings from '@/pages/Courses/CourseCertificateSettings.vue'
 import type { LMSCourse } from '@/types/lms/LMSCourse'
 import type { CourseInstructor } from '@/types/lms/CourseInstructor'
 import type { RelatedCourses as RelatedCoursesRow } from '@/types/lms/RelatedCourses'

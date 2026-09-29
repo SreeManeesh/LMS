@@ -35,6 +35,21 @@
 		"enforce_video_completion",
 		"enforce_quiz_completion",
 		"enforce_assignment_completion",
+		"certificate_settings_tab",
+		"enable_course_certificates",
+		"enable_chapter_certificates",
+		"enable_lesson_certificates",
+		"enable_unit_certificates",
+		"column_break_cert",
+		"certificate_logo",
+		"certificate_signature",
+		"certificate_stamp",
+		"section_break_ctpl",
+		"course_certificate_template",
+		"chapter_certificate_template",
+		"column_break_ctpl",
+		"lesson_certificate_template",
+		"unit_certificate_template",
 		"column_break_cprg",
 		"lesson_dwell_time",
 		"signup_settings_tab",
@@ -546,6 +561,92 @@
 			"fieldname": "enforce_assignment_completion",
 			"fieldtype": "Check",
 			"label": "Enforce Assignment Completion"
+		},
+		{
+			"fieldname": "certificate_settings_tab",
+			"fieldtype": "Tab Break",
+			"label": "Certificate Settings"
+		},
+		{
+			"default": "1",
+			"fieldname": "enable_course_certificates",
+			"fieldtype": "Check",
+			"label": "Enable Automatic Course Certificates"
+		},
+		{
+			"default": "0",
+			"fieldname": "enable_chapter_certificates",
+			"fieldtype": "Check",
+			"label": "Enable Automatic Chapter Certificates"
+		},
+		{
+			"default": "0",
+			"fieldname": "enable_lesson_certificates",
+			"fieldtype": "Check",
+			"label": "Enable Automatic Lesson Certificates"
+		},
+		{
+			"default": "0",
+			"fieldname": "enable_unit_certificates",
+			"fieldtype": "Check",
+			"label": "Enable Automatic Unit Certificates"
+		},
+		{
+			"fieldname": "column_break_cert",
+			"fieldtype": "Column Break"
+		},
+		{
+			"fieldname": "certificate_logo",
+			"fieldtype": "Attach Image",
+			"label": "Default Certificate Logo"
+		},
+		{
+			"fieldname": "certificate_signature",
+			"fieldtype": "Attach Image",
+			"label": "Default Certificate Signature"
+		},
+		{
+			"fieldname": "certificate_stamp",
+			"fieldtype": "Attach Image",
+			"label": "Default Certificate Stamp"
+		},
+		{
+			"description": "Leave a template blank to use the default certificate print format. Each level is chosen independently, so a course can use one layout for chapters and a different one for units.",
+			"fieldname": "section_break_ctpl",
+			"fieldtype": "Section Break",
+			"label": "Certificate Templates"
+		},
+		{
+			"fieldname": "course_certificate_template",
+			"fieldtype": "Link",
+			"label": "Course Certificate Template",
+			"link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+			"options": "Print Format"
+		},
+		{
+			"fieldname": "chapter_certificate_template",
+			"fieldtype": "Link",
+			"label": "Chapter Certificate Template",
+			"link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+			"options": "Print Format"
+		},
+		{
+			"fieldname": "column_break_ctpl",
+			"fieldtype": "Column Break"
+		},
+		{
+			"fieldname": "lesson_certificate_template",
+			"fieldtype": "Link",
+			"label": "Lesson Certificate Template",
+			"link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+			"options": "Print Format"
+		},
+		{
+			"fieldname": "unit_certificate_template",
+			"fieldtype": "Link",
+			"label": "Unit Certificate Template",
+			"link_filters": "[[\"Print Format\",\"doc_type\",\"=\",\"LMS Certificate\"]]",
+			"options": "Print Format"
 		}
 	],
 	"grid_page_length": 50,

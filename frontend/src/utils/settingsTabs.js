@@ -262,6 +262,129 @@ export function getSettingsTabs(settingsStore) {
 					],
 				},
 				{
+					label: 'Certificates',
+					icon: 'lucide-award',
+					description:
+						'Configure automatic certificate generation for courses, chapters, lessons, and units.',
+					sections: [
+						{
+							label: 'Automatic Generation Toggles',
+							columns: [
+								{
+									fields: [
+										{
+											label: 'Enable Course Certificates',
+											name: 'enable_course_certificates',
+											type: 'checkbox',
+											default: 1,
+											description: 'Automatically generate certificates upon full course completion.',
+										},
+										{
+											label: 'Enable Chapter Certificates',
+											name: 'enable_chapter_certificates',
+											type: 'checkbox',
+											default: 0,
+											description: 'Automatically generate certificates upon completing a chapter.',
+										},
+									],
+								},
+								{
+									fields: [
+										{
+											label: 'Enable Lesson Certificates',
+											name: 'enable_lesson_certificates',
+											type: 'checkbox',
+											default: 0,
+											description: 'Automatically generate certificates upon completing a lesson.',
+										},
+										{
+											label: 'Enable Unit Certificates',
+											name: 'enable_unit_certificates',
+											type: 'checkbox',
+											default: 0,
+											description: 'Automatically generate certificates upon completing a unit.',
+										},
+									],
+								},
+							],
+						},
+						{
+							label: 'Certificate Assets',
+							columns: [
+								{
+									fields: [
+										{
+											label: 'Certificate Logo',
+											name: 'certificate_logo',
+											type: 'Upload',
+											description: 'Default logo image for certificates.',
+										},
+										{
+											label: 'Certificate Stamp',
+											name: 'certificate_stamp',
+											type: 'Upload',
+											description: 'Default stamp image for certificates.',
+										},
+									],
+								},
+								{
+									fields: [
+										{
+											label: 'Certificate Signature',
+											name: 'certificate_signature',
+											type: 'Upload',
+											description: 'Default signature image for certificates.',
+										},
+									],
+								},
+							],
+						},
+						{
+							label: 'Certificate Templates',
+							description:
+								'Choose a print format per level. Leave one blank to use the default certificate layout.',
+							columns: [
+								{
+									fields: [
+										{
+											label: 'Course Certificate Template',
+											name: 'course_certificate_template',
+											type: 'Link',
+											doctype: 'Print Format',
+											description: 'Layout used for automatic course certificates.',
+										},
+										{
+											label: 'Chapter Certificate Template',
+											name: 'chapter_certificate_template',
+											type: 'Link',
+											doctype: 'Print Format',
+											description: 'Layout used for automatic chapter certificates.',
+										},
+									],
+								},
+								{
+									fields: [
+										{
+											label: 'Lesson Certificate Template',
+											name: 'lesson_certificate_template',
+											type: 'Link',
+											doctype: 'Print Format',
+											description: 'Layout used for automatic lesson certificates.',
+										},
+										{
+											label: 'Unit Certificate Template',
+											name: 'unit_certificate_template',
+											type: 'Link',
+											doctype: 'Print Format',
+											description: 'Layout used for automatic unit certificates.',
+										},
+									],
+								},
+							],
+						},
+					],
+				},
+				{
 					label: 'Badges',
 					description:
 						'Create badges and assign them to students to acknowledge their achievements',

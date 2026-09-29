@@ -88,12 +88,12 @@
 							{{ outline.data.length }} {{ outline.data.length === 1 ? __('Chapter') : __('Chapters') }}
 						</span>
 					</div>
-					<p class="text-xs text-slate-500 mt-0.5">
+					<p v-if="allowEdit" class="text-xs text-slate-500 mt-0.5">
 						{{ __('Organize chapters, lessons, and interactive unit components') }}
 					</p>
 				</div>
 			</div>
-			<div class="flex flex-wrap items-center gap-2">
+			<div v-if="allowEdit" class="flex flex-wrap items-center gap-2">
 				<button
 					type="button"
 					class="bg-[#132d63] hover:bg-[#0b214d] active:bg-[#081735] text-white font-bold text-xs uppercase px-3.5 py-2 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer tracking-wider"
@@ -125,7 +125,10 @@
 		<!-- 2-Column Studio Layout -->
 		<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 			<!-- Left Column: Course Outline Tree (Chapters, Lessons, Units) -->
-			<div class="lg:col-span-8 xl:col-span-8 min-w-0">
+			<div
+				class="min-w-0"
+				:class="allowEdit ? 'lg:col-span-8 xl:col-span-8' : 'lg:col-span-12 xl:col-span-12'"
+			>
 				<div
 					v-if="allowEdit && outline.data && !outline.data.length"
 					class="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center text-slate-500 bg-white rounded-lg border border-slate-200 shadow-xs"
@@ -195,7 +198,7 @@
 			</div>
 
 			<!-- Right Column: Studio Authoring Guide -->
-			<aside class="lg:col-span-4 xl:col-span-4 space-y-4">
+			<aside v-if="allowEdit" class="lg:col-span-4 xl:col-span-4 space-y-4">
 				<div class="bg-white rounded-xl border border-slate-200/90 p-4 shadow-xs">
 					<div class="flex items-center gap-2 pb-3 mb-3 border-b border-slate-100">
 						<span class="lucide-compass size-4 text-[#123B75]" />
@@ -259,7 +262,7 @@
 
 	<!-- Chapter Creation/Edit Modal -->
 	<ChapterModal
-		v-if="user.data"
+		v-if="allowEdit && user.data"
 		v-model="showChapterModal"
 		:course="courseName"
 		:chapterDetail="currentChapter"
@@ -270,7 +273,7 @@
 
 	<!-- Lesson & Unit Creation/Edit Modal -->
 	<LessonModal
-		v-if="user.data && showLessonModal"
+		v-if="allowEdit && user.data && showLessonModal"
 		v-model:show="showLessonModal"
 		:course="courseName"
 		:chapterName="selectedChapterForLesson?.name || ''"

@@ -53,6 +53,27 @@
 							{{ __('Not Saved') }}
 						</Badge>
 					</button>
+
+					<button
+						type="button"
+						@click="switchSubTab('grading')"
+						:class="[
+							'flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all duration-150',
+							activeSubTab === 'grading'
+								? 'bg-white text-slate-900 shadow-xs border border-slate-200/70'
+								: 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/50'
+						]"
+					>
+						<span class="lucide-graduation-cap size-4 text-[#059669]" />
+						<span>{{ __('Grading') }}</span>
+						<Badge
+							v-if="course.data.grading_enabled"
+							theme="green"
+							size="sm"
+						>
+							{{ __('On') }}
+						</Badge>
+					</button>
 				</div>
 
 				<!-- Action Bar for active sub-tab -->
@@ -254,6 +275,11 @@
 					ref="courseFormRef"
 					:course="course"
 				/>
+			</div>
+
+			<!-- Sub-View 4: Course Grading + Gradebook -->
+			<div v-if="activeSubTab === 'grading'" class="min-h-[700px]">
+				<GradingSettings :courseName="course.data.name" />
 			</div>
 
 			<LessonHelp v-model="showLessonHelp" />
@@ -465,6 +491,11 @@
 					:avg_rating="course.data.rating"
 					:membership="course.data.membership || null"
 				/>
+
+				<StudentGradePanel
+					v-if="course.data.grading_enabled"
+					:courseName="course.data.name"
+				/>
 			</div>
 
 			<aside
@@ -502,6 +533,8 @@ import RelatedCourses from '@/components/RelatedCourses.vue'
 import CourseUpdates from '@/pages/Courses/components/CourseUpdates.vue'
 import CourseEditor from '@/pages/Courses/CourseEditor.vue'
 import CourseForm from '@/pages/Courses/CourseForm.vue'
+import GradingSettings from '@/components/GradingSettings.vue'
+import StudentGradePanel from '@/components/StudentGradePanel.vue'
 import LessonHelp from '@/components/LessonHelp.vue'
 import ShortcutTooltip from '@/components/ShortcutTooltip.vue'
 
@@ -512,7 +545,7 @@ const props = defineProps<{
 const router = useRouter()
 const route = useRoute()
 
-type SubTab = 'outline' | 'editor' | 'settings'
+type SubTab = 'outline' | 'editor' | 'settings' | 'grading'
 const activeSubTab = ref<SubTab>('outline')
 
 interface EditorSelection {
@@ -533,6 +566,8 @@ const syncFromRoute = () => {
 		activeSubTab.value = 'editor'
 	} else if (hash === 'settings') {
 		activeSubTab.value = 'settings'
+	} else if (hash === 'grading') {
+		activeSubTab.value = 'grading'
 	} else if (hash === 'outline' || hash === 'overview') {
 		activeSubTab.value = 'outline'
 	}
@@ -546,6 +581,8 @@ const switchSubTab = (tab: SubTab) => {
 		router.replace({ query: route.query, hash: '#course editor' })
 	} else if (tab === 'settings') {
 		router.replace({ query: route.query, hash: '#settings' })
+	} else if (tab === 'grading') {
+		router.replace({ query: route.query, hash: '#grading' })
 	} else {
 		router.replace({ query: route.query, hash: '#overview' })
 	}

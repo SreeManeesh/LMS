@@ -40,7 +40,16 @@ class LMSCourse(Document):
 		- Paid: enrollment itself requires payment (legacy paid_course behavior).
 		- Featured: enrollment is free and lessons/chapters open, but quizzes,
 		  assignments and certification require the upgrade payment.
+
+		`course_type` is the source of truth — the legacy flag is derived from it
+		on every save, so anything that wants to change paid/free has to write
+		`course_type`. Coerce a missing or unrecognised value to Free so the two
+		can never disagree and leave a course in a state no screen knows how to
+		render.
 		"""
+		if self.course_type not in ("Free", "Paid", "Featured"):
+			self.course_type = "Free"
+
 		paid_course = self.course_type == "Paid"
 		if self.paid_course != paid_course:
 			self.paid_course = paid_course
@@ -75,8 +84,18 @@ class LMSCourse(Document):
 		if self.published:
 			self.status = "Approved"
 
+	def requires_payment(self):
+		"""Whether this course type collects money at some point in the journey.
+
+		``Paid`` takes payment at enrollment. ``Featured`` takes it at the upgrade
+		step (lessons stay free, the graded parts are locked). Both read the same
+		``course_price``/``currency`` pair to build their payment link, so both need
+		the Payments app and a non-zero amount.
+		"""
+		return self.course_type in ("Paid", "Featured") or bool(self.paid_course)
+
 	def validate_payments_app(self):
-		if self.paid_course:
+		if self.requires_payment():
 			installed_apps = frappe.get_installed_apps()
 			if "payments" not in installed_apps:
 				documentation_link = "https://docs.frappe.io/learning/setting-up-payment-gateway"
@@ -97,8 +116,11 @@ class LMSCourse(Document):
 			frappe.throw(_("Timezone is required for paid certificates."))
 
 	def validate_amount_and_currency(self):
-		if self.paid_course and (cint(self.course_price) <= 0 or not self.currency):
-			frappe.throw(_("Amount and currency are required for paid courses."))
+		# Featured courses were previously allowed through with no amount, which
+		# made the upgrade flow advertise a price of 0. Require it here, the same
+		# way a paid course is required to have one.
+		if self.requires_payment() and (cint(self.course_price) <= 0 or not self.currency):
+			frappe.throw(_("Amount and currency are required for paid and featured courses."))
 
 		if self.paid_certificate and (cint(self.course_price) <= 0 or not self.currency):
 			frappe.throw(_("Amount and currency are required for paid certificates."))

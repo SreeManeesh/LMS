@@ -506,9 +506,18 @@ const checkQuiz = () => {
 const renderEditor = (holder, content) => {
 	if (document.getElementById(holder))
 		document.getElementById(holder).innerHTML = ''
+	// Course/lesson context travels through the tool config so the discussion
+	// and problem blocks know which lesson they belong to when they mount.
+	const lessonName = lesson.data?.name || ''
 	return new EditorJS({
 		holder: holder,
-		tools: getEditorTools(false, {}, { studentView: isStudentView.value }),
+		tools: getEditorTools(false, {}, {
+			studentView: isStudentView.value,
+			course: props.courseName,
+			lesson: lessonName,
+			doctype: 'Course Lesson',
+			docname: lessonName,
+		}),
 		data: sanitizeEditorJs(JSON.parse(content)),
 		readOnly: true,
 		defaultBlock: 'embed',

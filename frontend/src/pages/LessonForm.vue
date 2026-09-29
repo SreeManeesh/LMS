@@ -108,6 +108,51 @@
 				:uploadContext="contentUploadContext"
 				@change="markDirty"
 			/>
+
+			<!-- Component palette: quick-insert blocks that aren't prose
+			     (raw HTML, a discussion thread, a problem question, video,
+			     file upload). -->
+			<div class="flex flex-wrap items-center gap-2 px-2 pb-2">
+				<span class="text-p-sm-medium text-ink-gray-5">
+					{{ __('Add component') }}
+				</span>
+				<Button
+					size="sm"
+					variant="outline"
+					@click="insertComponent('html')"
+					class="font-mono"
+				>
+					{{ __('HTML') }}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					@click="insertComponent('discussion')"
+				>
+					{{ __('Discussion') }}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					@click="insertComponent('problem')"
+				>
+					{{ __('Problem') }}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					@click="insertComponent('embed')"
+				>
+					{{ __('Video / Embed') }}
+				</Button>
+				<Button
+					size="sm"
+					variant="outline"
+					@click="insertComponent('upload')"
+				>
+					{{ __('File upload') }}
+				</Button>
+			</div>
 		</div>
 	</div>
 </template>
@@ -154,6 +199,12 @@ const editor = ref(null)
 const instructorEditor = ref(null)
 const user = inject('$user')
 const titleRef = ref(null)
+
+// Insert a component block at the end of the lesson content via the
+// BlockEditor's exposed insert() API.
+function insertComponent(type) {
+	editor.value?.insert(type)
+}
 
 // A lesson title is one line. The field stays a textarea so a long title wraps
 // and grows; only the explicit break is refused.

@@ -132,6 +132,14 @@ defineExpose({
 		}
 		return data
 	},
+	// Insert a block of `type` at the end of the content and put the caret
+	// into it. Used by the "Add component" palette in LessonForm.
+	insert: (type, data = {}) => {
+		if (!editor) return
+		const count = editor.blocks.getBlocksCount()
+		editor.blocks.insert(type, data, {}, count, true)
+		editor.caret.setToBlock(count, 'start')
+	},
 	// Put a blinking caret in the editor, ready to type. Prefers EditorJS's own
 	// placement, but falls back to the first editable element when the boundary
 	// block isn't focusable (e.g. a lesson that opens on a video embed).

@@ -27,15 +27,19 @@
 
 		<CollapsibleSection :label="__('Pricing and certification')">
 			<div class="flex flex-col gap-y-4">
-				<BooleanSwitch
-					size="sm"
-					:modelValue="Boolean(doc?.paid_course)"
-					:label="__('Paid course')"
-					:description="__('Charge learners to enroll in this course.')"
-					@update:modelValue="setPaidCourse"
+				<FormControl
+					:modelValue="courseType"
+					type="select"
+					:label="__('Course type')"
+					:options="courseTypeOptions"
+					variant="outline"
+					@update:modelValue="setCourseType"
 				/>
+				<p class="text-p-sm text-ink-gray-6">
+					{{ courseTypeHint }}
+				</p>
 
-				<template v-if="doc?.paid_course">
+				<template v-if="isChargingType">
 					<Link
 						v-model="doc.currency"
 						doctype="Currency"
@@ -50,34 +54,28 @@
 						v-model="doc.course_price"
 						type="number"
 						min="0"
-						:label="__('Course price')"
+						:label="isFeaturedType ? __('Upgrade price') : __('Course price')"
 						variant="outline"
 						:required="true"
 						@input="markDirty()"
 					/>
-					<div class="border-t -mx-5" />
-					<BooleanSwitch
-						size="sm"
-						v-model="doc.enable_certification"
-						:label="__('Completion certificate')"
-						:description="
-							__('Issue a free certificate when learners complete the course.')
-						"
-						@update:modelValue="markDirty()"
-					/>
 				</template>
 
-				<template v-else>
-					<div class="border-t -mx-5" />
-					<BooleanSwitch
-						size="sm"
-						v-model="doc.enable_certification"
-						:label="__('Completion certificate')"
-						:description="
-							__('Issue a free certificate when learners complete the course.')
-						"
-						@update:modelValue="markDirty()"
-					/>
+				<div class="border-t -mx-5" />
+
+				<BooleanSwitch
+					size="sm"
+					v-model="doc.enable_certification"
+					:label="__('Completion certificate')"
+					:description="
+						__('Issue a free certificate when learners complete the course.')
+					"
+					@update:modelValue="markDirty()"
+				/>
+
+				<!-- The paid-certificate upsell is a free-course offer: a Paid or
+				     Featured course already collects money for course access. -->
+				<template v-if="!isChargingType">
 					<BooleanSwitch
 						size="sm"
 						:modelValue="doc.paid_certificate"
@@ -268,16 +266,70 @@ const selfEnrollment = computed<boolean>({
 	},
 })
 
-function setPaidCourse(val: boolean) {
+const COURSE_TYPES = ['Free', 'Paid', 'Featured'] as const
+type CourseType = (typeof COURSE_TYPES)[number]
+
+const COURSE_TYPE_LABELS: Record<CourseType, string> = {
+	Free: 'Free',
+	Paid: 'Paid',
+	Featured: 'Featured',
+}
+
+const courseTypeOptions = COURSE_TYPES.map((value) => ({
+	label: __(COURSE_TYPE_LABELS[value]),
+	value,
+}))
+
+// `course_type` is the source of truth: `LMS Course.sync_course_type` re-derives
+// the legacy `paid_course` flag from it as the first step of every save, so a
+// change written only to `paid_course` is silently discarded. Fall back to Free
+// for a course saved before the type existed.
+const courseType = computed<CourseType>(() => {
+	const value = doc.value?.course_type
+	return COURSE_TYPES.includes(value as CourseType) ? (value as CourseType) : 'Free'
+})
+
+// Paid charges at enrollment, Featured charges at the upgrade step. Both need
+// an amount, both are off the free-course path.
+const isChargingType = computed<boolean>(() => courseType.value !== 'Free')
+const isFeaturedType = computed<boolean>(() => courseType.value === 'Featured')
+
+const courseTypeHint = computed<string>(() => {
+	switch (courseType.value) {
+		case 'Paid':
+			return __(
+				'Learners pay to enroll. Payment is required to reach the quizzes, assignments and certificate.'
+			)
+		case 'Featured':
+			return __(
+				'Lessons and chapters stay free. Learners pay a one-time upgrade to reach the quizzes, assignments and certificate.'
+			)
+		default:
+			return __('Anyone can enroll and work through the whole course at no cost.')
+	}
+})
+
+function setCourseType(value: CourseType | string) {
 	if (!resource.doc) return
-	if (val && paymentsAppMissing.value) {
+	const next = COURSE_TYPES.includes(value as CourseType)
+		? (value as CourseType)
+		: 'Free'
+	if (next !== 'Free' && paymentsAppMissing.value) {
+		// Leave `course_type` untouched, so the select keeps showing the
+		// current value and the course is not left half-switched.
 		showPaymentsAppModal.value = true
 		return
 	}
-	resource.doc.paid_course = val ? 1 : 0
-	// A paid course is already monetized — the paid-certificate flow only
-	// applies to free courses, so clear it when switching to paid.
-	if (val) resource.doc.paid_certificate = 0
+	resource.doc.course_type = next
+	// Keep the legacy flag matching so the form reads correctly without a
+	// reload; the backend re-derives it anyway.
+	resource.doc.paid_course = next === 'Paid' ? 1 : 0
+	// A paid certificate is a free-course upsell. A course that already charges
+	// for access should not also sell one, so clear it on the way out of Free.
+	if (next !== 'Free') resource.doc.paid_certificate = 0
+	// The amount is intentionally left alone: it is inert while the course is
+	// free, it is what the user wants if they switch back, and wiping it would
+	// destroy data on a misclick.
 	markDirty()
 }
 
